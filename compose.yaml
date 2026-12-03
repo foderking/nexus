@@ -1,0 +1,7 @@
+﻿services:
+  nexus.web:
+    image: nexus.web
+    build:
+      context: .
+      dockerfile: Nexus.Web/Dockerfile
+
