@@ -3,5 +3,5 @@
     image: nexus.web
     build:
       context: .
-      dockerfile: Nexus.Web/Dockerfile
+      dockerfile: src/Nexus.Web/Dockerfile
 

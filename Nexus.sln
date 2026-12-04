@@ -1,6 +1,6 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nexus.Web", "Nexus.Web\Nexus.Web.csproj", "{D0F03CFF-E48D-4415-BB27-4C93CCC05FF1}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nexus.Web", "src\Nexus.Web\Nexus.Web.csproj", "{D0F03CFF-E48D-4415-BB27-4C93CCC05FF1}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{F3332C6E-3850-402B-91EE-A75B054423AA}"
 	ProjectSection(SolutionItems) = preProject
