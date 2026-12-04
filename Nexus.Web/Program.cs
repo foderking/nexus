@@ -1,46 +1,53 @@
+using Nexus.Web.Configuration;
+
 namespace Nexus.Web;
 
-public class Program
+public static class Program
 {
     public static void Main(string[] args) {
         var builder = WebApplication.CreateBuilder(args);
-
-        // Add services to the container.
-        builder.Services.AddAuthorization();
-
-        // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-        builder.Services.AddOpenApi();
-
+        builder.Services.ConfigureServices(builder.Configuration);
         var app = builder.Build();
-
-        // Configure the HTTP request pipeline.
-        if (app.Environment.IsDevelopment()) {
-            app.MapOpenApi();
-        }
-
-        app.UseHttpsRedirection();
-
-        app.UseAuthorization();
-
-        var summaries = new[]
-        {
-            "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-        };
-
-        app.MapGet("/weatherforecast", (HttpContext httpContext) =>
-            {
-                var forecast = Enumerable.Range(1, 5).Select(index =>
-                        new WeatherForecast
-                        {
-                            Date = DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-                            TemperatureC = Random.Shared.Next(-20, 55),
-                            Summary = summaries[Random.Shared.Next(summaries.Length)]
-                        })
-                    .ToArray();
-                return forecast;
-            })
-            .WithName("GetWeatherForecast");
-
+        app.ConfigurePipelines(builder.Configuration);
         app.Run();
+    }
+
+    public static void ConfigureServices(this IServiceCollection services, IConfiguration configuration) {
+        //services.AddProblemDetails();
+        //services.AddExceptionHandler<GlobalExceptionHandler>();
+        //services.ConfigureOptionsServices(configuration);
+        //services.ConfigureHttpClientServices(configuration);
+        //services.ConfigureDependencyServices(configuration);
+        //services.ConfigureDatabaseServices(configuration);
+        services.ConfigureAuthenticationServices(configuration);
+        //services.ConfigureAuthorizationServices(configuration);
+        //services.ConfigureRateLimitServices(configuration);
+        //services.ConfigureCorsServices(configuration);
+        //services.ConfigureOpenTelemetryServices(configuration);
+        //services.ConfigureMassTransitServices(configuration);
+        //services.ConfigureScalarServices(configuration);
+        //services.ConfigureHangfireServices(configuration);
+        //services.ConfigureEndpointsServices(configuration);
+    }
+
+    public static void ConfigurePipelines(this WebApplication app, IConfiguration configuration) {
+        //app.UseForwardedHeaders();
+        //app.UseExceptionHandler();
+        //if (app.Environment.IsProduction() || app.Environment.IsStaging()) {
+        //    app.UseHsts();
+        //    app.UseHttpsRedirection();
+        //}
+        //else {
+        //    app.ConfigureLoggingApplication(configuration);
+        //}
+        ////app.UseRouting();
+        //app.ConfigureCorsApplication(configuration);
+        app.ConfigureAuthenticationApplication(configuration);
+        //app.ConfigureRateLimitApplication(configuration);
+        //app.ConfigureAuthorizationApplication(configuration);
+        //app.ConfigureOpenTelemetryApplication(configuration);
+        //app.ConfigureScalarApplication(configuration);
+        //app.ConfigureHangfireApplication(configuration);
+        //app.ConfigureEndpointsApplication(configuration);
     }
 }
