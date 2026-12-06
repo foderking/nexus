@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Nexus.Web.Configuration;
 
 namespace Nexus.Web;
@@ -15,7 +16,7 @@ public static class Program
     public static void ConfigureServices(this IServiceCollection services, IConfiguration configuration) {
         //services.AddProblemDetails();
         //services.AddExceptionHandler<GlobalExceptionHandler>();
-        //services.ConfigureOptionsServices(configuration);
+        services.ConfigureSettingsServices(configuration);
         //services.ConfigureHttpClientServices(configuration);
         //services.ConfigureDependencyServices(configuration);
         //services.ConfigureDatabaseServices(configuration);
@@ -31,16 +32,16 @@ public static class Program
     }
 
     public static void ConfigurePipelines(this WebApplication app, IConfiguration configuration) {
-        //app.UseForwardedHeaders();
+        app.UseForwardedHeaders();
         //app.UseExceptionHandler();
-        //if (app.Environment.IsProduction() || app.Environment.IsStaging()) {
-        //    app.UseHsts();
-        //    app.UseHttpsRedirection();
-        //}
+        if (app.Environment.IsProduction() || app.Environment.IsStaging()) {
+            app.UseHsts();
+            app.UseHttpsRedirection();
+        }
         //else {
         //    app.ConfigureLoggingApplication(configuration);
         //}
-        ////app.UseRouting();
+        //app.UseRouting();
         //app.ConfigureCorsApplication(configuration);
         app.ConfigureAuthenticationApplication(configuration);
         //app.ConfigureRateLimitApplication(configuration);
@@ -49,5 +50,10 @@ public static class Program
         //app.ConfigureScalarApplication(configuration);
         //app.ConfigureHangfireApplication(configuration);
         //app.ConfigureEndpointsApplication(configuration);
+        app.MapGet("/login", (HttpContext ct) => ct.ChallengeAsync());
+        app.MapGet("/boobs", (HttpContext ct) =>
+        {
+            return "boobs";
+        });
     }
 }
