@@ -11,6 +11,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nexus.Database", "src\Nexus
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nexus.Identity", "src\Nexus.Identity\Nexus.Identity.csproj", "{057AC71C-12ED-4BB2-A875-4CA720442A2D}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nexus.Application", "src\Nexus.Application\Nexus.Application.csproj", "{5890455C-2A5F-4C7D-92D6-429E71C27A04}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nexus.Core", "src\Nexus.Core\Nexus.Core.csproj", "{EC1A2852-C8D4-45AE-9512-1DD8A2D15A62}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -29,5 +33,13 @@ Global
 		{057AC71C-12ED-4BB2-A875-4CA720442A2D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{057AC71C-12ED-4BB2-A875-4CA720442A2D}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{057AC71C-12ED-4BB2-A875-4CA720442A2D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5890455C-2A5F-4C7D-92D6-429E71C27A04}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5890455C-2A5F-4C7D-92D6-429E71C27A04}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5890455C-2A5F-4C7D-92D6-429E71C27A04}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5890455C-2A5F-4C7D-92D6-429E71C27A04}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EC1A2852-C8D4-45AE-9512-1DD8A2D15A62}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EC1A2852-C8D4-45AE-9512-1DD8A2D15A62}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EC1A2852-C8D4-45AE-9512-1DD8A2D15A62}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EC1A2852-C8D4-45AE-9512-1DD8A2D15A62}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

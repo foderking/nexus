@@ -9,5 +9,8 @@ public class TenantConfiguration: IEntityTypeConfiguration<Tenant>
 {
     public void Configure(EntityTypeBuilder<Tenant> builder) {
         builder.ToTable("tenant", DatabaseSchema.Identity);
+        builder
+            .HasIndex(x => x.Slug)
+            .IsUnique();
     }
 }

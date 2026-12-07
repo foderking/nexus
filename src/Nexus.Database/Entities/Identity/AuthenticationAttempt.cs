@@ -8,6 +8,7 @@ public class AuthenticationAttempt: IEntity
     public required string Issuer { get; set; }
     public required string ClientId { get; set; }
     public required string Domain { get; set; }
+    public required string Scheme { get; set; }
     public required DateTimeOffset CreatedAt { get; set; }
     public required DateTimeOffset ExpiredAt { get; set; }
     public bool? IsSuccess { get; set; }

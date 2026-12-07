@@ -69,6 +69,11 @@ namespace Nexus.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("resolver_user_id");
 
+                    b.Property<string>("Scheme")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("scheme");
+
                     b.Property<Guid>("TenantIdentityProviderId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_identity_provider_id");
@@ -150,6 +155,11 @@ namespace Nexus.Database.Migrations
                         .HasColumnType("identity_provider_type")
                         .HasColumnName("provider_type");
 
+                    b.Property<string>("Scheme")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("scheme");
+
                     b.HasKey("Id")
                         .HasName("pk_identity_provider");
 
@@ -183,6 +193,10 @@ namespace Nexus.Database.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_tenant");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tenant_slug");
 
                     b.ToTable("tenant", "id");
                 });

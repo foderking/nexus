@@ -18,7 +18,7 @@ public static class Program
         //services.AddExceptionHandler<GlobalExceptionHandler>();
         services.ConfigureSettingsServices(configuration);
         //services.ConfigureHttpClientServices(configuration);
-        //services.ConfigureDependencyServices(configuration);
+        services.ConfigureDependencyServices(configuration);
         services.ConfigureDatabaseServices(configuration);
         services.ConfigureAuthenticationServices(configuration);
         //services.ConfigureAuthorizationServices(configuration);
@@ -26,9 +26,9 @@ public static class Program
         //services.ConfigureCorsServices(configuration);
         //services.ConfigureOpenTelemetryServices(configuration);
         //services.ConfigureMassTransitServices(configuration);
-        //services.ConfigureScalarServices(configuration);
+        services.ConfigureScalarServices(configuration);
         //services.ConfigureHangfireServices(configuration);
-        //services.ConfigureEndpointsServices(configuration);
+        services.ConfigureEndpointsServices(configuration);
     }
 
     public static void ConfigurePipelines(this WebApplication app, IConfiguration configuration) {
@@ -47,13 +47,8 @@ public static class Program
         //app.ConfigureRateLimitApplication(configuration);
         //app.ConfigureAuthorizationApplication(configuration);
         //app.ConfigureOpenTelemetryApplication(configuration);
-        //app.ConfigureScalarApplication(configuration);
+        app.ConfigureScalarApplication(configuration);
         //app.ConfigureHangfireApplication(configuration);
-        //app.ConfigureEndpointsApplication(configuration);
-        app.MapGet("/login", (HttpContext ct) => ct.ChallengeAsync());
-        app.MapGet("/boobs", (HttpContext ct) =>
-        {
-            return "boobs";
-        });
+        app.ConfigureEndpointsApplication(configuration);
     }
 }
