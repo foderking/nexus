@@ -19,7 +19,7 @@ public static class Program
         services.ConfigureSettingsServices(configuration);
         //services.ConfigureHttpClientServices(configuration);
         //services.ConfigureDependencyServices(configuration);
-        //services.ConfigureDatabaseServices(configuration);
+        services.ConfigureDatabaseServices(configuration);
         services.ConfigureAuthenticationServices(configuration);
         //services.ConfigureAuthorizationServices(configuration);
         //services.ConfigureRateLimitServices(configuration);
