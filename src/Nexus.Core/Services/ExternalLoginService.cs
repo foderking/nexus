@@ -11,7 +11,7 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
 {
     public async Task<NexusResult<ExternalLoginResult, GenericError>> InitiateLogin(ExternalLoginModel model, CancellationToken cancellationToken) {
         var tenantIdentityProvider = await dbContext.Set<TenantIdentityProvider>()
-            .Where(x => x.Tenant!.Slug == model.TenantSlug && x.IdentityProviderId == model.IdentityProviderId)
+            .Where(x => x.Tenant!.Slug == model.TenantSlug && x.IdentityProvider!.ProviderType == model.ProviderType)
             .Select(x => new { x.Id, x.Issuer, x.ClientId, x.Domain, x.IdentityProvider!.Scheme })
             .FirstOrDefaultAsync(cancellationToken);
         

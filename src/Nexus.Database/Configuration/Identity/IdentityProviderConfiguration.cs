@@ -9,5 +9,8 @@ public class IdentityProviderConfiguration: IEntityTypeConfiguration<IdentityPro
 {
     public void Configure(EntityTypeBuilder<IdentityProvider> builder) {
         builder.ToTable("identity_provider", DatabaseSchema.Identity);
+        builder
+            .HasIndex(x => x.ProviderType)
+            .IsUnique();
     }
 }

@@ -9,27 +9,34 @@ namespace Nexus.Application.Endpoints;
 public static class EndpointExtension
 {
     public static Results<
-        //Ok,
+        NoContent,
         Ok<TResponse>,
-        //UnprocessableEntity<ApiResponse<T>>,
-        //InternalServerError<ApiResponse<T>>,
+        Created<TResponse>,
+        Accepted<TResponse>,
         ProblemHttpResult
-        //InternalServerError,
-        //UnauthorizedHttpResult,
-        //ForbidHttpResult
-        //JsonHttpResult<ApiResponse<T>>
-    > ToHttpResult<TResponse>(this NexusResult<TResponse, ApiError> result) =>
+    > ToHttpResult<TResponse>(this NexusResult<ApiResult<TResponse>, ApiError> result) =>
         result switch
         {
-            NexusResult<TResponse,ApiError>.Success(var response) => 
-                TypedResults.Ok(response),
-            NexusResult<TResponse,ApiError>.Failure(var (statusCode, message)) => 
+            NexusResult<ApiResult<TResponse>, ApiError>.Success(var success) => 
+                success switch
+                {
+                    ApiResult<TResponse>.Accepted  accepted => 
+                        TypedResults.Accepted(accepted.Location, accepted.Value),
+                    ApiResult<TResponse>.Created  created => 
+                        TypedResults.Created(created.Location, created.Value),
+                    ApiResult<TResponse>.NoContent => 
+                        TypedResults.NoContent(),
+                    ApiResult<TResponse>.Ok ok => 
+                        TypedResults.Ok(ok.Value),
+                    _ => throw new ArgumentOutOfRangeException(nameof(result))
+                },
+            NexusResult<ApiResult<TResponse>, ApiError>.Failure(var (statusCode, message)) => 
                 TypedResults.Problem(
                     statusCode: statusCode,
                     title: message
                 ),
             _ => 
-                throw new InvalidOperationException()
+                throw new ArgumentOutOfRangeException()
         };
     
         

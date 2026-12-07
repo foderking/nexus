@@ -54,7 +54,10 @@ public static class AuthenticationConfiguration
                 ClientId = microsoftSettings.ClientId,
                 ClientSecret = microsoftSettings.ClientSecret,
                 Authority = microsoftSettings.Authority,
-                Callback = "/signin-microsoft"
+                Callback = "/signin-microsoft",
+                IssuerValidator = AadIssuerValidator
+                    .GetAadIssuerValidator(microsoftSettings.Authority)
+                    .Validate
             })
         );
     }

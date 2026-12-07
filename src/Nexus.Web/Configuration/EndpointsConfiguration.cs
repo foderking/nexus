@@ -1,5 +1,4 @@
-﻿using Nexus.Application;
-using Nexus.Application.Endpoints;
+﻿using Nexus.Application.Endpoints;
 using Nexus.Application.Features.Auth;
 using Nexus.Core.Models;
 
@@ -9,11 +8,10 @@ public static class EndpointsConfiguration
 {
 
     public static void ConfigureEndpointsApplication(this WebApplication app, IConfiguration configuration) {
-        app
-            .MapAuthEndpoints();
+        app.MapAuthEndpoints();
     }
 
     public static void ConfigureEndpointsServices(this IServiceCollection services, IConfiguration configuration) {
-        services.AddScoped<INexusController<Login.Request, NoResult>, Login>();
+        services.AddScoped<INexusController<Login.Request, int>, Login>();
     }
 }
