@@ -9,5 +9,7 @@ public class TenantIdentityProviderConfiguration: IEntityTypeConfiguration<Tenan
 {
     public void Configure(EntityTypeBuilder<TenantIdentityProvider> builder) {
         builder.ToTable("tenant_identity_provider", DatabaseSchema.Identity);
+        builder.HasIndex(x => new {x.TenantId, x.IdentityProviderId})
+            .IsUnique();
     }
 }

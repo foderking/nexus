@@ -10,5 +10,13 @@ public static class SettingsConfiguration
             .BindConfiguration(CookieSettings.NAME)
             .ValidateDataAnnotations()
             .ValidateOnStart();
+        services.AddOptions<GoogleAuthSettings>()
+            .BindConfiguration(GoogleAuthSettings.NAME)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddOptions<MicrosoftAuthSettings>()
+            .BindConfiguration(MicrosoftAuthSettings.NAME)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
     }
 }

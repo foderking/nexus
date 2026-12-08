@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.IdentityModel.Validators;
+﻿using Microsoft.IdentityModel.Validators;
 using Nexus.Identity;
 using Nexus.Identity.Events;
 using Nexus.Web.Settings;
@@ -22,11 +21,11 @@ public static class AuthenticationConfiguration
         services.AddAuthentication(options =>
         {
             options.DefaultScheme = COOKIE_SCHEME;
-            options.DefaultChallengeScheme = OIDC_SCHEME;
         })
         .AddCookie(COOKIE_SCHEME, options =>
         {
             options.Cookie.Name = "__Host-Nexus";
+            options.Cookie.Path = "/";
             options.Cookie.HttpOnly = true;
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             options.Cookie.SameSite = SameSiteMode.Lax;

@@ -1,17 +1,20 @@
-﻿namespace Nexus.Database.Entities.Identity;
+﻿using System.ComponentModel.DataAnnotations.Schema;
+using Nexus.Database.Enums;
+
+namespace Nexus.Database.Entities.Identity;
 
 public class AuthenticationAttempt: IEntity
 {
     public Guid Id { get; set; }
     public Guid TenantIdentityProviderId { get; set; }
     public TenantIdentityProvider? TenantIdentityProvider { get; set; }
-    public required string Issuer { get; set; }
-    public required string ClientId { get; set; }
-    public required string Domain { get; set; }
+    public required AuthenticationStatus Status { get; set; }
     public required string Scheme { get; set; }
+    [Column(TypeName="jsonb")]
+    public required TenantProviderConfiguration ProviderConfiguration { get; set; }
     public required DateTimeOffset CreatedAt { get; set; }
-    public required DateTimeOffset ExpiredAt { get; set; }
-    public bool? IsSuccess { get; set; }
-    public long? ResolvedUserId { get; set; }
-    public User? ResolverUser { get; set; }
+    public required DateTimeOffset ExpiresAt { get; set; }
+    public DateTimeOffset? CompletedAt { get; set; }
+    public Guid? UserId { get; set; }
+    public User? User { get; set; }
 }

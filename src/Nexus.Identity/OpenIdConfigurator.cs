@@ -43,6 +43,8 @@ public static class OpenIdConfigurator
                     ValidateIssuer = true,
                     ValidateAudience = true,
                     ValidateLifetime = true,
+                    RequireExpirationTime = true,
+                    RequireSignedTokens = true,
                     NameClaimType = "name"
                 };
 

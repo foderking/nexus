@@ -20,5 +20,6 @@ public static class DatabaseConfiguration
         options.MapEnum<UserStatus>();
         options.MapEnum<TenantUserStatus>();
         options.MapEnum<IdentityProviderType>();
+        options.MapEnum<AuthenticationStatus>();
     }
 }

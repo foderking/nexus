@@ -4,16 +4,20 @@ using Nexus.Core.Models;
 using Nexus.Core.Services.Models;
 using Nexus.Database;
 using Nexus.Database.Entities.Identity;
+using Nexus.Database.Enums;
 
 namespace Nexus.Core.Services;
 
 public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timeProvider)
 {
     public async Task<NexusResult<ExternalLoginResult, GenericError>> InitiateLogin(ExternalLoginModel model, CancellationToken cancellationToken) {
-        var tenantIdentityProvider = await dbContext.Set<TenantIdentityProvider>()
-            .Where(x => x.Tenant!.Slug == model.TenantSlug && x.IdentityProvider!.ProviderType == model.ProviderType)
-            .Select(x => new { x.Id, x.Issuer, x.ClientId, x.Domain, x.IdentityProvider!.Scheme })
-            .FirstOrDefaultAsync(cancellationToken);
+        var tenantIdentityProvider = await dbContext.Read<TenantIdentityProvider>()
+            .Where(x => 
+                x.Tenant!.Slug == model.TenantSlug && x.Enabled && 
+                x.IdentityProvider!.ProviderType == model.ProviderType
+            )
+            .Select(x => new { x.Id, x.Configuration, x.IdentityProvider!.Scheme })
+            .SingleOrDefaultAsync(cancellationToken);
         
         if (tenantIdentityProvider is null)
             return new GenericError("Invalid provider");
@@ -24,16 +28,14 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
         var authAttempt = new AuthenticationAttempt
         {
             TenantIdentityProviderId = tenantIdentityProvider.Id,
-            Issuer = tenantIdentityProvider.Issuer,
-            ClientId = tenantIdentityProvider.ClientId,
-            Domain = tenantIdentityProvider.Domain,
             Scheme = tenantIdentityProvider.Scheme,
             CreatedAt = timeNow,
-            ExpiredAt = timeNow.AddMinutes(5)
+            ExpiresAt = timeNow.AddMinutes(5),
+            Status = AuthenticationStatus.Pending,
+            ProviderConfiguration = tenantIdentityProvider.Configuration
         };
 
-        await dbContext.Set<AuthenticationAttempt>()
-            .AddAsync(authAttempt, cancellationToken);
+        dbContext.Set<AuthenticationAttempt>().Add(authAttempt);
 
         await dbContext.SaveChangesAsync(cancellationToken);
         

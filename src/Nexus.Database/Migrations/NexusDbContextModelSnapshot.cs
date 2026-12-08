@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Nexus.Database;
+using Nexus.Database.Entities.Identity;
 using Nexus.Database.Enums;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
@@ -21,6 +22,7 @@ namespace Nexus.Database.Migrations
                 .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "authentication_status", new[] { "completed", "expired", "failed", "pending", "processing" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "identity_provider_type", new[] { "custom", "google", "microsoft" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tenant_status", new[] { "active", "disabled", "suspended" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tenant_user_status", new[] { "active", "pending", "revoked", "suspended" });
@@ -34,58 +36,48 @@ namespace Nexus.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<string>("ClientId")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("client_id");
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<string>("Domain")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("domain");
-
-                    b.Property<DateTimeOffset>("ExpiredAt")
+                    b.Property<DateTimeOffset>("ExpiresAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("expired_at");
+                        .HasColumnName("expires_at");
 
-                    b.Property<bool?>("IsSuccess")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_success");
-
-                    b.Property<string>("Issuer")
+                    b.Property<TenantProviderConfiguration>("ProviderConfiguration")
                         .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("issuer");
-
-                    b.Property<long?>("ResolvedUserId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("resolved_user_id");
-
-                    b.Property<Guid?>("ResolverUserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("resolver_user_id");
+                        .HasColumnType("jsonb")
+                        .HasColumnName("provider_configuration");
 
                     b.Property<string>("Scheme")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("scheme");
 
+                    b.Property<AuthenticationStatus>("Status")
+                        .HasColumnType("authentication_status")
+                        .HasColumnName("status");
+
                     b.Property<Guid>("TenantIdentityProviderId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_identity_provider_id");
 
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_authentication_attempt");
 
-                    b.HasIndex("ResolverUserId")
-                        .HasDatabaseName("ix_authentication_attempt_resolver_user_id");
-
                     b.HasIndex("TenantIdentityProviderId")
                         .HasDatabaseName("ix_authentication_attempt_tenant_identity_provider_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_authentication_attempt_user_id");
 
                     b.ToTable("authentication_attempt", "id");
                 });
@@ -163,6 +155,10 @@ namespace Nexus.Database.Migrations
                     b.HasKey("Id")
                         .HasName("pk_identity_provider");
 
+                    b.HasIndex("ProviderType")
+                        .IsUnique()
+                        .HasDatabaseName("ix_identity_provider_provider_type");
+
                     b.ToTable("identity_provider", "id");
                 });
 
@@ -208,20 +204,10 @@ namespace Nexus.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<string>("Authority")
+                    b.Property<TenantProviderConfiguration>("Configuration")
                         .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("authority");
-
-                    b.Property<string>("ClientId")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("client_id");
-
-                    b.Property<string>("Domain")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("domain");
+                        .HasColumnType("jsonb")
+                        .HasColumnName("configuration");
 
                     b.Property<bool>("Enabled")
                         .HasColumnType("boolean")
@@ -230,11 +216,6 @@ namespace Nexus.Database.Migrations
                     b.Property<Guid>("IdentityProviderId")
                         .HasColumnType("uuid")
                         .HasColumnName("identity_provider_id");
-
-                    b.Property<string>("Issuer")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("issuer");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
@@ -246,8 +227,9 @@ namespace Nexus.Database.Migrations
                     b.HasIndex("IdentityProviderId")
                         .HasDatabaseName("ix_tenant_identity_provider_identity_provider_id");
 
-                    b.HasIndex("TenantId")
-                        .HasDatabaseName("ix_tenant_identity_provider_tenant_id");
+                    b.HasIndex("TenantId", "IdentityProviderId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tenant_identity_provider_tenant_id_identity_provider_id");
 
                     b.ToTable("tenant_identity_provider", "id");
                 });
@@ -321,11 +303,6 @@ namespace Nexus.Database.Migrations
 
             modelBuilder.Entity("Nexus.Database.Entities.Identity.AuthenticationAttempt", b =>
                 {
-                    b.HasOne("Nexus.Database.Entities.Identity.User", "ResolverUser")
-                        .WithMany()
-                        .HasForeignKey("ResolverUserId")
-                        .HasConstraintName("fk_authentication_attempt_user_resolver_user_id");
-
                     b.HasOne("Nexus.Database.Entities.Identity.TenantIdentityProvider", "TenantIdentityProvider")
                         .WithMany()
                         .HasForeignKey("TenantIdentityProviderId")
@@ -333,9 +310,14 @@ namespace Nexus.Database.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_authentication_attempt_tenant_identity_provider_tenant_iden");
 
-                    b.Navigation("ResolverUser");
+                    b.HasOne("Nexus.Database.Entities.Identity.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .HasConstraintName("fk_authentication_attempt_user_user_id");
 
                     b.Navigation("TenantIdentityProvider");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Nexus.Database.Entities.Identity.ExternalIdentity", b =>

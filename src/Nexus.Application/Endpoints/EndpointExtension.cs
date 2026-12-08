@@ -33,7 +33,7 @@ public static class EndpointExtension
             NexusResult<ApiResult<TResponse>, ApiError>.Failure(var (statusCode, message)) => 
                 TypedResults.Problem(
                     statusCode: statusCode,
-                    title: message
+                    detail: message
                 ),
             _ => 
                 throw new ArgumentOutOfRangeException()

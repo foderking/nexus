@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authentication;
 using Nexus.Web.Configuration;
 
 namespace Nexus.Web;
@@ -28,13 +27,14 @@ public static class Program
         //services.ConfigureMassTransitServices(configuration);
         services.ConfigureScalarServices(configuration);
         //services.ConfigureHangfireServices(configuration);
+        services.ConfigureJsonServices(configuration);
         services.ConfigureEndpointsServices(configuration);
     }
 
     public static void ConfigurePipelines(this WebApplication app, IConfiguration configuration) {
         app.UseForwardedHeaders();
         //app.UseExceptionHandler();
-        if (app.Environment.IsProduction() || app.Environment.IsStaging()) {
+        if (app.Environment.IsProduction()) {
             app.UseHsts();
             app.UseHttpsRedirection();
         }

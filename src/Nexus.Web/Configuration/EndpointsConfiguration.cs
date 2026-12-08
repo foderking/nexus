@@ -8,10 +8,10 @@ public static class EndpointsConfiguration
 {
 
     public static void ConfigureEndpointsApplication(this WebApplication app, IConfiguration configuration) {
-        app.MapAuthEndpoints();
+        app.MapGroup("/api")
+            .MapAuthEndpoints();
     }
 
     public static void ConfigureEndpointsServices(this IServiceCollection services, IConfiguration configuration) {
-        services.AddScoped<INexusController<Login.Request, int>, Login>();
     }
 }

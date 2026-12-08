@@ -1,7 +1,12 @@
-﻿namespace Nexus.Web.Settings;
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace Nexus.Web.Settings;
 
 public class CookieSettings
 {
     public const string NAME = "Cookies";
+    [Range(1, 24)]
     public int ExpiryInHours { get; set; }
+    [Range(1, 365)]
+    public int MaximumExpiryInDays { get; set; }
 }

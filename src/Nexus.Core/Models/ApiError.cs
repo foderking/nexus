@@ -16,6 +16,8 @@ public record ApiError(int StatusCode, string Message) : NexusError
         new(StatusCodes.Status409Conflict, Message);
     public static ApiError Unprocessable(string Message) => 
         new(StatusCodes.Status422UnprocessableEntity, Message);
+    public static ApiError TooManyRequests(string Message) => 
+        new(StatusCodes.Status429TooManyRequests, Message);
     public static ApiError ServerError(string Message = "An unexpected error occurred on the server.") => 
         new(StatusCodes.Status500InternalServerError, Message);
 };

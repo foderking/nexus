@@ -2,4 +2,8 @@
 
 namespace Nexus.Core.Services.Models;
 
-public record ExternalLoginModel(string TenantSlug, IdentityProviderType ProviderType, string? ReturnPath);
+public record ExternalLoginModel(
+    string TenantSlug, 
+    IdentityProviderType ProviderType, 
+    string? ReturnPath
+);

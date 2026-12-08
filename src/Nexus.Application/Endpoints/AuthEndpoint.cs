@@ -9,8 +9,8 @@ public static class AuthEndpoint
 {
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder application) {
         var app = application.MapGroup("").WithTags("Auth");
-        
-        app.MapEndpoint<Login.Request, int>(HttpMethod.Post, "/auth/login");
+
+        app.MapPost("/auth/login", Login.Handle);
         
         return application;
     }
