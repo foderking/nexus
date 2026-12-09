@@ -9,6 +9,7 @@ public static class DependencyConfiguration
         services.AddHttpContextAccessor();
         services.AddScoped<ExternalLoginService>();
         services.AddScoped<IdentityProviderValidator>();
+        services.AddScoped<IdentityResolutionService>();
         services.AddScoped<IProviderValidator, GoogleProviderValidator>();
         services.AddScoped<IProviderValidator, MicrosoftProviderValidator>();
     }

@@ -34,8 +34,8 @@ public class ExternalLoginEventManager: OpenIdConnectEvents
             context.Fail("External authentication rejected.");
             return;
         }
+        
         */
-        //TODO identity resolution & provisioning
         //TODO sesssion creation
         //TODO create cookie & redirect
     }

@@ -71,6 +71,7 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
         
         var attempt = await dbContext.ReadOnly<AuthenticationAttempt>()
             .Where(x => x.Id == attemptId)
+            .Select(x => new {x.Status, x.Scheme, x.ProviderConfiguration})
             .SingleOrDefaultAsync(cancellationToken);
 
         if (attempt is null || attempt.Status != AuthenticationStatus.Processing)
