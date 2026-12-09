@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http.HttpResults;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Nexus.Core.Models;
 using Nexus.Core.Services.Models;
@@ -8,10 +9,12 @@ using Nexus.Database.Enums;
 
 namespace Nexus.Core.Services;
 
-public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timeProvider)
+public record ExternalLoginModel(string TenantSlug, IdentityProviderType ProviderType, string? ReturnPath);
+
+public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timeProvider, IdentityProviderValidator providerValidationService)
 {
-    public async Task<NexusResult<ExternalLoginResult, GenericError>> InitiateLogin(ExternalLoginModel model, CancellationToken cancellationToken) {
-        var tenantIdentityProvider = await dbContext.Read<TenantIdentityProvider>()
+    public async Task<NexusResult<ExternalLoginResult, GenericError>> InitiateLoginAsync(ExternalLoginModel model, CancellationToken cancellationToken) {
+        var tenantIdentityProvider = await dbContext.ReadOnly<TenantIdentityProvider>()
             .Where(x => 
                 x.Tenant!.Slug == model.TenantSlug && x.Enabled && 
                 x.IdentityProvider!.ProviderType == model.ProviderType
@@ -40,5 +43,55 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
         await dbContext.SaveChangesAsync(cancellationToken);
         
         return new ExternalLoginResult(authAttempt.Id, tenantIdentityProvider.Scheme, returnPath);
+    }
+
+    public async Task<bool> ValidateLoginAsync(Guid attemptId, ClaimsPrincipal principal, string scheme, CancellationToken cancellationToken) {
+        var timeNow = timeProvider.GetUtcNow();
+        
+        // atomically claim attempt if valid or mark expired attempt
+        var affected = await dbContext
+            .Set<AuthenticationAttempt>()
+            .Where(x =>
+                x.Id == attemptId &&
+                x.Status == AuthenticationStatus.Pending
+            )
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(
+                    x => x.Status, 
+                    x => timeNow < x.ExpiresAt 
+                        ? AuthenticationStatus.Processing 
+                        : AuthenticationStatus.Expired 
+                ),
+                cancellationToken
+            );
+
+        // id doesn't exist or isn't pending
+        if (affected == 0)
+            return false;
+        
+        var attempt = await dbContext.ReadOnly<AuthenticationAttempt>()
+            .Where(x => x.Id == attemptId)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (attempt is null || attempt.Status != AuthenticationStatus.Processing)
+            return false;
+
+        var attemptValid = attempt.Scheme == scheme &&
+            providerValidationService.Validate(attempt.Scheme, principal, attempt.ProviderConfiguration);
+        
+        affected = await dbContext.Set<AuthenticationAttempt>()
+            .Where(x =>
+                x.Id == attemptId &&
+                x.Status == AuthenticationStatus.Processing)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(
+                        x => x.Status,
+                        attemptValid ? AuthenticationStatus.Completed : AuthenticationStatus.Failed
+                    )
+                    .SetProperty(x => x.CompletedAt, timeNow),
+                cancellationToken);
+
+        return affected == 1 && attemptValid;
     }
 }

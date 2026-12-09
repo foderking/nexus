@@ -10,7 +10,7 @@ public abstract record TenantProviderConfiguration
 {
     private TenantProviderConfiguration(){}
 
-    public record Google(IReadOnlyList<string> Domains) : TenantProviderConfiguration;
+    public record Google(IReadOnlyList<string> AllowedDomains) : TenantProviderConfiguration;
     public record Microsoft(Guid TenantId) : TenantProviderConfiguration;
     public record Custom() : TenantProviderConfiguration;
 };

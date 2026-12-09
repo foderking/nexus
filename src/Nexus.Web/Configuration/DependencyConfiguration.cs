@@ -1,5 +1,5 @@
 ﻿using Nexus.Core.Services;
-using Nexus.Identity.Events;
+using Nexus.Identity.ProviderValidators;
 
 namespace Nexus.Web.Configuration;
 
@@ -7,8 +7,9 @@ public static class DependencyConfiguration
 {
     public static void ConfigureDependencyServices(this IServiceCollection services, IConfiguration configuration) {
         services.AddHttpContextAccessor();
-        services.AddTransient<GoogleEvents>();
-        services.AddTransient<MicrosoftEvents>();
         services.AddScoped<ExternalLoginService>();
+        services.AddScoped<IdentityProviderValidator>();
+        services.AddScoped<IProviderValidator, GoogleProviderValidator>();
+        services.AddScoped<IProviderValidator, MicrosoftProviderValidator>();
     }
 }

@@ -10,4 +10,8 @@
       <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.15" />
     </ItemGroup>
 
+    <ItemGroup>
+      <ProjectReference Include="..\Nexus.Database\Nexus.Database.csproj" />
+    </ItemGroup>
+
 </Project>

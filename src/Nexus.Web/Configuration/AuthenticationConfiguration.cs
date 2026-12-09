@@ -1,6 +1,5 @@
 ﻿using Microsoft.IdentityModel.Validators;
 using Nexus.Identity;
-using Nexus.Identity.Events;
 using Nexus.Web.Settings;
 
 namespace Nexus.Web.Configuration;
@@ -8,7 +7,6 @@ namespace Nexus.Web.Configuration;
 public static class AuthenticationConfiguration
 {
     private const string COOKIE_SCHEME = "ApplicationCookie";
-    private const string OIDC_SCHEME = "ExternalOIDC";
     
     public static void ConfigureAuthenticationServices(this IServiceCollection services, IConfiguration configuration) {
         var cookieSettings = configuration.GetSection(CookieSettings.NAME).Get<CookieSettings>()
@@ -39,7 +37,7 @@ public static class AuthenticationConfiguration
             };
         })
         .AddOpenIdConnect(AuthenticationSchemes.Google, OpenIdConfigurator.Configure(
-            new OpenIdConfigurator.Options<GoogleEvents>
+            new OpenIdConfigurator.Options
             {
                 ClientId = googleSettings.ClientId,
                 ClientSecret = googleSettings.ClientSecret,
@@ -48,7 +46,7 @@ public static class AuthenticationConfiguration
             })
         )
         .AddOpenIdConnect(AuthenticationSchemes.Microsoft, OpenIdConfigurator.Configure(
-            new OpenIdConfigurator.Options<MicrosoftEvents>
+            new OpenIdConfigurator.Options
             {
                 ClientId = microsoftSettings.ClientId,
                 ClientSecret = microsoftSettings.ClientSecret,

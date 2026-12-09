@@ -5,7 +5,7 @@ namespace Nexus.Identity;
 
 public static class OpenIdConfigurator
 {
-    public class Options<T> where T: OpenIdConnectEvents     
+    public class Options
     {
         public required string Authority { get; set; }
         public required string ClientId { get; set; }
@@ -14,7 +14,7 @@ public static class OpenIdConfigurator
         public IssuerValidator? IssuerValidator { get; set; }
     }
     
-    public static Action<OpenIdConnectOptions> Configure<T>(Options<T> configuratorOptions) where T : OpenIdConnectEvents =>
+    public static Action<OpenIdConnectOptions> Configure(Options configuratorOptions) =>
         options =>
         {
             options.Authority = configuratorOptions.Authority;
@@ -25,7 +25,7 @@ public static class OpenIdConfigurator
             options.ResponseType = "code";
             options.UsePkce = true;
             options.RequireHttpsMetadata = true;
-            options.EventsType = typeof(T);
+            options.EventsType = typeof(ExternalLoginEventManager);
             
             options.GetClaimsFromUserInfoEndpoint = false;
             options.SaveTokens = false;

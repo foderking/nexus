@@ -11,14 +11,14 @@ public class Login
 {
     public record Request(string TenantSlug, IdentityProviderType ProviderType, string? ReturnPath);
 
-    public static async Task<Results<ChallengeHttpResult, Conflict<ProblemDetails>>> Handle(Request request, ExternalLoginService loginService, CancellationToken cancellationToken) {
-        var loginResult = await loginService.InitiateLogin(
+    public static async Task<Results<ChallengeHttpResult, NotFound<ProblemDetails>>> Handle(Request request, ExternalLoginService loginService, CancellationToken cancellationToken) {
+        var loginResult = await loginService.InitiateLoginAsync(
             new(request.TenantSlug, request.ProviderType, request.ReturnPath),
             cancellationToken
         );
 
         if (loginResult.IsFailure)
-            return TypedResults.Conflict(new ProblemDetails { Detail = "Invalid login details." });
+            return TypedResults.NotFound(new ProblemDetails { Detail = "Provider not found." });
         
         var loginResultValue = loginResult.Value;
         
