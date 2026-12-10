@@ -1,15 +1,20 @@
 ﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using Nexus.Core.Authentication.Models;
 using Nexus.Core.Models;
-using Nexus.Core.Services.Models;
 using Nexus.Database;
 using Nexus.Database.Entities.Identity;
 using Nexus.Database.Enums;
 
-namespace Nexus.Core.Services;
+namespace Nexus.Core.Authentication;
 
-public record ExternalLoginModel(string TenantSlug, IdentityProviderType ProviderType, string? ReturnPath);
+public record ExternalLoginModel(
+    string TenantSlug, 
+    IdentityProviderType ProviderType, 
+    string? ReturnPath, 
+    string? IpAddress
+);
 
 public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timeProvider, IdentityProviderValidator providerValidationService)
 {
@@ -24,6 +29,9 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
         
         if (tenantIdentityProvider is null)
             return new GenericError("Invalid provider");
+        
+        if (tenantIdentityProvider.Configuration is null)
+            return new GenericError("Invalid provider configuration");
 
         var returnPath = model.ReturnPath is not null && RedirectHttpResult.IsLocalUrl(model.ReturnPath) ? model.ReturnPath : "/";
         var timeNow = timeProvider.GetUtcNow();
@@ -35,6 +43,7 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
             CreatedAt = timeNow,
             ExpiresAt = timeNow.AddMinutes(5),
             Status = AuthenticationStatus.Pending,
+            IpAddress = model.IpAddress,
             ProviderConfiguration = tenantIdentityProvider.Configuration
         };
 
@@ -45,7 +54,7 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
         return new ExternalLoginResult(authAttempt.Id, tenantIdentityProvider.Scheme, returnPath);
     }
 
-    public async Task<bool> ValidateLoginAsync(Guid attemptId, ClaimsPrincipal principal, string scheme, CancellationToken cancellationToken) {
+    public async Task<NexusOption<Guid>> ValidateLoginAsync(Guid attemptId, ClaimsPrincipal principal, string scheme, CancellationToken cancellationToken) {
         var timeNow = timeProvider.GetUtcNow();
         
         // atomically claim attempt if valid or mark expired attempt
@@ -67,15 +76,17 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
 
         // id doesn't exist or isn't pending
         if (affected == 0)
-            return false;
+            return NexusOption<Guid>.None.Instance;
         
         var attempt = await dbContext.ReadOnly<AuthenticationAttempt>()
             .Where(x => x.Id == attemptId)
-            .Select(x => new {x.Status, x.Scheme, x.ProviderConfiguration})
+            .Select(x => 
+                new {x.Status, x.Scheme, x.ProviderConfiguration, x.TenantIdentityProvider!.TenantId}
+            )
             .SingleOrDefaultAsync(cancellationToken);
 
         if (attempt is null || attempt.Status != AuthenticationStatus.Processing)
-            return false;
+            return NexusOption<Guid>.None.Instance;
 
         var attemptValid = attempt.Scheme == scheme &&
             providerValidationService.Validate(attempt.Scheme, principal, attempt.ProviderConfiguration);
@@ -93,6 +104,8 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
                     .SetProperty(x => x.CompletedAt, timeNow),
                 cancellationToken);
 
-        return affected == 1 && attemptValid;
+        return affected == 1 && attemptValid
+            ?  new NexusOption<Guid>.Some(attempt.TenantId)
+            : NexusOption<Guid>.None.Instance;
     }
 }

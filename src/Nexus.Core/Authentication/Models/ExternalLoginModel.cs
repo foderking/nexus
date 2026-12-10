@@ -1,6 +1,6 @@
 ﻿using Nexus.Database.Enums;
 
-namespace Nexus.Core.Services.Models;
+namespace Nexus.Core.Authentication.Models;
 
 public record ExternalLoginModel(
     string TenantSlug, 

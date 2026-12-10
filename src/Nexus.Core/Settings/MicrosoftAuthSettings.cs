@@ -1,8 +1,8 @@
-﻿namespace Nexus.Web.Settings;
+﻿namespace Nexus.Core.Settings;
 
-public class GoogleAuthSettings
+public class MicrosoftAuthSettings
 {
-    public const string NAME = "GoogleAuth";
+    public const string NAME = "MicrosoftAuth";
     public required string ClientId { get; set; }
     public required string ClientSecret { get; set; }
     public required string Authority { get; set; }

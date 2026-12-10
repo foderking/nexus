@@ -1,4 +1,4 @@
-﻿namespace Nexus.Core.Services.Models;
+﻿namespace Nexus.Core.Authentication.Models;
 
 public abstract record IdentityResolutionResult
 {

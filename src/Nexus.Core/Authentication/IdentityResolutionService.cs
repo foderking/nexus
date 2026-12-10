@@ -1,10 +1,10 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Nexus.Core.Services.Models;
+using Nexus.Core.Authentication.Models;
 using Nexus.Database;
 using Nexus.Database.Entities.Identity;
 using Nexus.Database.Enums;
 
-namespace Nexus.Core.Services;
+namespace Nexus.Core.Authentication;
 
 public class IdentityResolutionService(NexusDbContext dbContext)
 {

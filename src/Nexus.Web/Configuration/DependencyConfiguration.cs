@@ -1,5 +1,5 @@
-﻿using Nexus.Core.Services;
-using Nexus.Identity.ProviderValidators;
+﻿using Nexus.Core.Authentication;
+using Nexus.Core.Authentication.ProviderValidators;
 
 namespace Nexus.Web.Configuration;
 
@@ -10,6 +10,9 @@ public static class DependencyConfiguration
         services.AddScoped<ExternalLoginService>();
         services.AddScoped<IdentityProviderValidator>();
         services.AddScoped<IdentityResolutionService>();
+        services.AddScoped<AccountProvisioningService>();
+        services.AddScoped<ApplicationSessionService>();
+        services.AddScoped<LoginOrchestrationService>();
         services.AddScoped<IProviderValidator, GoogleProviderValidator>();
         services.AddScoped<IProviderValidator, MicrosoftProviderValidator>();
     }

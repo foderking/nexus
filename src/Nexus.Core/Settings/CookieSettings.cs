@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace Nexus.Web.Settings;
+namespace Nexus.Core.Settings;
 
 public class CookieSettings
 {

@@ -11,10 +11,13 @@ public class AuthenticationAttempt: IEntity
     public required AuthenticationStatus Status { get; set; }
     public required string Scheme { get; set; }
     [Column(TypeName="jsonb")]
-    public required TenantProviderConfiguration ProviderConfiguration { get; set; }
+    public TenantProviderConfiguration? ProviderConfiguration { get; set; }
     public required DateTimeOffset CreatedAt { get; set; }
     public required DateTimeOffset ExpiresAt { get; set; }
+    public string? IpAddress { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }
     public Guid? UserId { get; set; }
     public User? User { get; set; }
+    
+    public Session? Session { get; set; }
 }

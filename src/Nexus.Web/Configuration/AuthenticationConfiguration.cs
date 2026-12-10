@@ -1,6 +1,8 @@
 ﻿using Microsoft.IdentityModel.Validators;
-using Nexus.Identity;
-using Nexus.Web.Settings;
+using Nexus.Core.Authentication;
+using Nexus.Core.Authentication.EventManagers;
+using Nexus.Core.Authentication.Models;
+using Nexus.Core.Settings;
 
 namespace Nexus.Web.Configuration;
 
@@ -31,10 +33,7 @@ public static class AuthenticationConfiguration
             options.ExpireTimeSpan = TimeSpan.FromHours(cookieSettings.ExpiryInHours);
             options.SlidingExpiration = true;
 
-            options.Events.OnRedirectToLogin = context => {
-                context.Response.StatusCode = 401;
-                return Task.CompletedTask;
-            };
+            options.EventsType = typeof(SessionEventManager);
         })
         .AddOpenIdConnect(AuthenticationSchemes.Google, OpenIdConfigurator.Configure(
             new OpenIdConfigurator.Options
@@ -59,6 +58,7 @@ public static class AuthenticationConfiguration
         );
     }
     public static void ConfigureAuthenticationApplication(this WebApplication app, IConfiguration configuration) {
+        app.UseAuthentication();
     }
     
 }

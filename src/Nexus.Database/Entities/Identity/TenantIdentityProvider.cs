@@ -11,5 +11,5 @@ public class TenantIdentityProvider: IEntity, ITenant
     public IdentityProvider? IdentityProvider { get; set; }
     public required bool Enabled { get; set; }
     [Column(TypeName = "jsonb")]
-    public required TenantProviderConfiguration Configuration { get; set; }
+    public TenantProviderConfiguration? Configuration { get; set; }
 }

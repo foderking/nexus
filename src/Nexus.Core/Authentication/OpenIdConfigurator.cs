@@ -1,7 +1,9 @@
 ﻿using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
+using Nexus.Core.Authentication.EventManagers;
+using Nexus.Core.Authentication.Models;
 
-namespace Nexus.Identity;
+namespace Nexus.Core.Authentication;
 
 public static class OpenIdConfigurator
 {
@@ -36,6 +38,8 @@ public static class OpenIdConfigurator
             options.Scope.Add("openid");
             options.Scope.Add("profile");
             options.Scope.Add("email");
+            
+            options.SignInScheme = AuthenticationSchemes.Cookies;
 
             options.TokenValidationParameters =
                 new TokenValidationParameters
@@ -47,8 +51,6 @@ public static class OpenIdConfigurator
                     RequireSignedTokens = true,
                     NameClaimType = "name"
                 };
-
-            //options.SignInScheme = COOKIE_SCHEME;
 
             if (configuratorOptions.IssuerValidator is not null)
                 options.TokenValidationParameters.IssuerValidator = configuratorOptions.IssuerValidator;

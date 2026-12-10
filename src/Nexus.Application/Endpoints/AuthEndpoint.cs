@@ -10,7 +10,7 @@ public static class AuthEndpoint
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder application) {
         var app = application.MapGroup("").WithTags("Auth");
 
-        app.MapPost("/auth/login", Login.Handle);
+        app.MapPost("/auth/login", Login.Handle).AllowAnonymous();
         
         return application;
     }

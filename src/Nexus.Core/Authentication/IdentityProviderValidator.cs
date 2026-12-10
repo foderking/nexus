@@ -1,10 +1,10 @@
 ﻿using System.Security.Claims;
+using Nexus.Core.Authentication.Models;
+using Nexus.Core.Authentication.ProviderValidators;
 using Nexus.Database.Entities.Identity;
 using Nexus.Database.Enums;
-using Nexus.Identity;
-using Nexus.Identity.ProviderValidators;
 
-namespace Nexus.Core.Services;
+namespace Nexus.Core.Authentication;
 
 public class IdentityProviderValidator(IEnumerable<IProviderValidator> validators)
 {

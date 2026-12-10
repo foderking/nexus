@@ -1,4 +1,4 @@
-﻿using Nexus.Web.Settings;
+﻿using Nexus.Core.Settings;
 
 namespace Nexus.Web.Configuration;
 

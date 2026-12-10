@@ -1,7 +1,9 @@
-﻿namespace Nexus.Database.Entities;
+﻿using Nexus.Database.Entities.Identity;
+
+namespace Nexus.Database.Entities;
 
 public interface ITenantUser
 {
-    public Guid UserId { get; set; }
-    public Guid TenantId { get; set; }
+    public Guid TenantUserId { get; set; }
+    public TenantUser? TenantUser { get; set; }
 }

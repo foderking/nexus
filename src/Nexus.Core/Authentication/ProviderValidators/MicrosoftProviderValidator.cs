@@ -2,7 +2,7 @@
 using Nexus.Database.Entities.Identity;
 using Nexus.Database.Enums;
 
-namespace Nexus.Identity.ProviderValidators;
+namespace Nexus.Core.Authentication.ProviderValidators;
 
 public class MicrosoftProviderValidator: IProviderValidator
 {

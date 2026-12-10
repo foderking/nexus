@@ -14,8 +14,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Nexus.Database.Migrations
 {
     [DbContext(typeof(NexusDbContext))]
-    [Migration("20261208215835_ProviderConfigurationUpdate")]
-    partial class ProviderConfigurationUpdate
+    [Migration("20261210180907_ProviderAndSessionConfiguration")]
+    partial class ProviderAndSessionConfiguration
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -27,6 +27,7 @@ namespace Nexus.Database.Migrations
 
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "authentication_status", new[] { "completed", "expired", "failed", "pending", "processing" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "identity_provider_type", new[] { "custom", "google", "microsoft" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "session_status", new[] { "active", "expired", "inactive", "revoked" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tenant_status", new[] { "active", "disabled", "suspended" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tenant_user_status", new[] { "active", "pending", "revoked", "suspended" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "user_status", new[] { "active", "inactive", "suspended" });
@@ -51,8 +52,11 @@ namespace Nexus.Database.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at");
 
+                    b.Property<string>("IpAddress")
+                        .HasColumnType("text")
+                        .HasColumnName("ip_address");
+
                     b.Property<TenantProviderConfiguration>("ProviderConfiguration")
-                        .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("provider_configuration");
 
@@ -165,6 +169,56 @@ namespace Nexus.Database.Migrations
                     b.ToTable("identity_provider", "id");
                 });
 
+            modelBuilder.Entity("Nexus.Database.Entities.Identity.Session", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthenticationAttemptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("authentication_attempt_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<DateTimeOffset>("LastActivityAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_activity_at");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<SessionStatus>("Status")
+                        .HasColumnType("session_status")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_session");
+
+                    b.HasIndex("AuthenticationAttemptId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_session_authentication_attempt_id");
+
+                    b.HasIndex("TenantUserId", "Status")
+                        .IsUnique()
+                        .HasDatabaseName("ix_session_tenant_user_id_status")
+                        .HasFilter("status = 'active'");
+
+                    b.ToTable("session", "id");
+                });
+
             modelBuilder.Entity("Nexus.Database.Entities.Identity.Tenant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -208,7 +262,6 @@ namespace Nexus.Database.Migrations
                         .HasColumnName("id");
 
                     b.Property<TenantProviderConfiguration>("Configuration")
-                        .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("configuration");
 
@@ -344,6 +397,27 @@ namespace Nexus.Database.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Nexus.Database.Entities.Identity.Session", b =>
+                {
+                    b.HasOne("Nexus.Database.Entities.Identity.AuthenticationAttempt", "AuthenticationAttempt")
+                        .WithOne("Session")
+                        .HasForeignKey("Nexus.Database.Entities.Identity.Session", "AuthenticationAttemptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_session_authentication_attempt_authentication_attempt_id");
+
+                    b.HasOne("Nexus.Database.Entities.Identity.TenantUser", "TenantUser")
+                        .WithMany()
+                        .HasForeignKey("TenantUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_session_tenant_user_tenant_user_id");
+
+                    b.Navigation("AuthenticationAttempt");
+
+                    b.Navigation("TenantUser");
+                });
+
             modelBuilder.Entity("Nexus.Database.Entities.Identity.TenantIdentityProvider", b =>
                 {
                     b.HasOne("Nexus.Database.Entities.Identity.IdentityProvider", "IdentityProvider")
@@ -384,6 +458,11 @@ namespace Nexus.Database.Migrations
                     b.Navigation("Tenant");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Nexus.Database.Entities.Identity.AuthenticationAttempt", b =>
+                {
+                    b.Navigation("Session");
                 });
 #pragma warning restore 612, 618
         }

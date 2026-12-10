@@ -1,11 +1,11 @@
-﻿namespace Nexus.Core.Services.Models;
+﻿namespace Nexus.Core.Authentication.Models;
 
 public record AuthenticationResult (
     string Issuer,
     string Subject,
     string? Email,
-    string? DisplayName,
-    bool EmailVerified,
+    string? FirstName,
+    string? LastName,
     Guid TenantId,
     Guid AttemptId
 );
