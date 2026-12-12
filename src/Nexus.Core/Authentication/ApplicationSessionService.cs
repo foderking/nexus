@@ -49,7 +49,7 @@ public class ApplicationSessionService(NexusDbContext dbContext, TimeProvider ti
         catch  (DbUpdateException ex)
             when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }) {
             await transaction.RollbackAsync(cancellationToken);
-            return NexusOption<Guid>.None.Instance;
+            return None.Instance;
         }
 
         return newSession.Id;

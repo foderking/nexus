@@ -29,6 +29,7 @@ public class LoginOrchestrationService(
         
         if (subject is null)
             return new Failure<LoginOrchestrationError>(LoginOrchestrationError.ValidationError.Instance);
+        
         // validate tenant
         var tenantIdOption = await loginService.ValidateLoginAsync(
             attemptId, model.Principal, model.Scheme, cancellationToken
@@ -52,24 +53,34 @@ public class LoginOrchestrationService(
             authResult, cancellationToken
         );
 
-        if (resolution is not IdentityResolutionResult.Resolved(var userId, var tenantUserId))
+        // provision user if needed
+        NexusOption<IdentityCouple> resolutionResult = resolution switch
+        {
+            IdentityResolutionResult.Resolved(var userId, var tenantUserId) => 
+                new IdentityCouple(userId, tenantUserId),
+            IdentityResolutionResult.RequireProvisioning provisionPolicy=> 
+                await provisioningService.ProvisionAsync(authResult, provisionPolicy, cancellationToken),
+            IdentityResolutionResult.Denied => 
+                None.Instance
+        };
+        
+        if (resolutionResult.IsNone)
             return new Failure<LoginOrchestrationError>(LoginOrchestrationError.IdentityResolutionError.Instance);
+
+        var identity = resolutionResult.Val;
         
-        // provision user
-        await provisioningService.ProvisionAsync(cancellationToken);
-        
+        // create session
         var session = await sessionService.CreateSessionAsync(
-            tenantUserId, attemptId, cancellationToken
+            identity.TenantUserId, attemptId, cancellationToken
         );
         
         if (session.IsNone)
             return new Failure<LoginOrchestrationError>(LoginOrchestrationError.SessionCreationError.Instance);
 
-
         return new LoginOrchestrationResult(
-            UserId: userId,
+            UserId: identity.UserId,
             SessionId: session.Val,
-            TenantUserId: tenantUserId,
+            TenantUserId: identity.TenantUserId,
             TenantId: authResult.TenantId
         );
     }

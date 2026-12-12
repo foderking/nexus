@@ -1,18 +1,18 @@
 ﻿namespace Nexus.Core.Models;
 
-public union NexusOption<T>(NexusOption<T>.Some, NexusOption<T>.None)
+public sealed record Some<T>(T value);
+public sealed record None
 {
-    public record Some(T value);
-    public record None
-    {
-        public static None Instance => new();
-    };
+    public static None Instance => new();
+};
+public union NexusOption<T>(Some<T>, None)
+{
 
     public bool IsNone => this is None;
 
-    public T Val => this is Some(var val)
+    public T Val => this is Some<T>(var val)
         ? val
         : throw new InvalidOperationException();
     
-    public static implicit operator NexusOption<T>(T value) => new Some(value);
+    public static implicit operator NexusOption<T>(T value) => new Some<T>(value);
 }

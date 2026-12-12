@@ -76,7 +76,7 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
 
         // id doesn't exist or isn't pending
         if (affected == 0)
-            return NexusOption<Guid>.None.Instance;
+            return None.Instance;
         
         var attempt = await dbContext.ReadOnly<AuthenticationAttempt>()
             .Where(x => x.Id == attemptId)
@@ -86,7 +86,7 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
             .SingleOrDefaultAsync(cancellationToken);
 
         if (attempt is null || attempt.Status != AuthenticationStatus.Processing || attempt.ProviderConfiguration is null)
-            return NexusOption<Guid>.None.Instance;
+            return None.Instance;
 
         var attemptValid = attempt.Scheme == scheme &&
             providerValidationService.Validate(attempt.Scheme, principal, attempt.ProviderConfiguration);
@@ -105,7 +105,6 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
                 cancellationToken);
 
         return affected == 1 && attemptValid
-            ?  new NexusOption<Guid>.Some(attempt.TenantId)
-            : NexusOption<Guid>.None.Instance;
+            ?  new Some<Guid>(attempt.TenantId) : None.Instance;
     }
 }

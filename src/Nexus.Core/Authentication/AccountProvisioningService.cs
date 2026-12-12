@@ -1,14 +1,15 @@
 ﻿using Nexus.Core.Authentication.Models;
+using Nexus.Core.Models;
 
 namespace Nexus.Core.Authentication;
 
 public class AccountProvisioningService
 {
-    public Task ProvisionAsync(
-        //AuthenticationResult result, IdentityResolutionResult.RequireProvisioning provisionPolicy,
+    public Task<NexusOption<IdentityCouple>> ProvisionAsync(
+        AuthenticationResult result, IdentityResolutionResult.RequireProvisioning provisionPolicy,
         CancellationToken cancellationToken
     ) {
         //TODO record provisioning, account linking, membership rejection
-        return Task.CompletedTask;
+        return Task.FromResult<NexusOption<IdentityCouple>>(None.Instance);
     }
 }
