@@ -17,7 +17,7 @@ public static class EndpointExtension
     > ToHttpResult<TResponse>(this NexusResult<ApiResult<TResponse>, ApiError> result) =>
         result switch
         {
-            NexusResult<ApiResult<TResponse>, ApiError>.Success(var success) => 
+            Success<ApiResult<TResponse>>(var success) => 
                 success switch
                 {
                     ApiResult<TResponse>.Accepted  accepted => 
@@ -27,16 +27,13 @@ public static class EndpointExtension
                     ApiResult<TResponse>.NoContent => 
                         TypedResults.NoContent(),
                     ApiResult<TResponse>.Ok ok => 
-                        TypedResults.Ok(ok.Value),
-                    _ => throw new ArgumentOutOfRangeException(nameof(result))
+                        TypedResults.Ok(ok.Value)
                 },
-            NexusResult<ApiResult<TResponse>, ApiError>.Failure(var (statusCode, message)) => 
+            Failure<ApiError>(var (statusCode, message)) => 
                 TypedResults.Problem(
                     statusCode: statusCode,
                     detail: message
-                ),
-            _ => 
-                throw new ArgumentOutOfRangeException()
+                )
         };
     
         

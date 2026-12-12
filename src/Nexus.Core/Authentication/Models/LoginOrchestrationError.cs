@@ -2,20 +2,27 @@
 
 namespace Nexus.Core.Authentication.Models;
 
-public abstract record LoginOrchestrationError: NexusError
+public union LoginOrchestrationError(
+    LoginOrchestrationError.ExternalLoginValidationError,
+    LoginOrchestrationError.IdentityResolutionError,
+    LoginOrchestrationError.SessionCreationError,
+    LoginOrchestrationError.ValidationError
+): NexusError
 {
-    private LoginOrchestrationError(){}
-
-    public record ExternalLoginValidationError : LoginOrchestrationError
+    public record ExternalLoginValidationError
     {
         public static ExternalLoginValidationError Instance = new();
     };
-    public record IdentityResolutionError : LoginOrchestrationError
+    public record IdentityResolutionError
     {
         public static IdentityResolutionError Instance = new();
     };
-    public record SessionCreationError : LoginOrchestrationError
+    public record SessionCreationError
     {
         public static SessionCreationError Instance = new();
+    };
+    public record ValidationError: NexusError
+    {
+        public static ValidationError Instance = new();
     };
 }

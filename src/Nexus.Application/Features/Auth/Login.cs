@@ -12,7 +12,7 @@ public class Login
 {
     public record Request(string TenantSlug, IdentityProviderType ProviderType, string? ReturnPath);
 
-    public static async Task<Results<ChallengeHttpResult, NotFound<ProblemDetails>>> Handle(Request request, ExternalLoginService loginService, IHttpContextAccessor contextAccessor, CancellationToken cancellationToken) {
+    public static async Task<Results<ChallengeHttpResult, NotFound<ProblemDetails>>> Handle([AsParameters]Request request, ExternalLoginService loginService, IHttpContextAccessor contextAccessor, CancellationToken cancellationToken) {
         var loginResult = await loginService.InitiateLoginAsync(
             new (
                 TenantSlug: request.TenantSlug,
@@ -30,11 +30,11 @@ public class Login
         if (loginResult.IsFailure)
             return TypedResults.NotFound(new ProblemDetails { Detail = "Provider not found." });
         
-        var loginResultValue = loginResult.Value;
+        var loginResultValue = loginResult.Val;
         
         var properties = new AuthenticationProperties
         {
-            RedirectUri = loginResultValue.ReturnPath,
+            //RedirectUri = loginResultValue.ReturnPath,
             Items = { [ApplicationAuthProperties.ATTEMPT] = loginResultValue.Id.ToString() }
         };
 

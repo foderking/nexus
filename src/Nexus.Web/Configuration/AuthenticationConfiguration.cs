@@ -20,9 +20,9 @@ public static class AuthenticationConfiguration
         
         services.AddAuthentication(options =>
         {
-            options.DefaultScheme = COOKIE_SCHEME;
+            options.DefaultScheme = AuthenticationSchemes.Cookies;
         })
-        .AddCookie(COOKIE_SCHEME, options =>
+        .AddCookie(AuthenticationSchemes.Cookies, options =>
         {
             options.Cookie.Name = "__Host-Nexus";
             options.Cookie.Path = "/";

@@ -22,7 +22,7 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
         var tenantIdentityProvider = await dbContext.ReadOnly<TenantIdentityProvider>()
             .Where(x => 
                 x.Tenant!.Slug == model.TenantSlug && x.Enabled && 
-                x.IdentityProvider!.ProviderType == model.ProviderType
+                x.IdentityProvider!.ProviderType == model.ProviderType // && x.Tenant.Status == active in future? and provider == enabled?
             )
             .Select(x => new { x.Id, x.Configuration, x.IdentityProvider!.Scheme })
             .SingleOrDefaultAsync(cancellationToken);
@@ -85,7 +85,7 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
             )
             .SingleOrDefaultAsync(cancellationToken);
 
-        if (attempt is null || attempt.Status != AuthenticationStatus.Processing)
+        if (attempt is null || attempt.Status != AuthenticationStatus.Processing || attempt.ProviderConfiguration is null)
             return NexusOption<Guid>.None.Instance;
 
         var attemptValid = attempt.Scheme == scheme &&

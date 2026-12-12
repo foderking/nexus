@@ -1,4 +1,5 @@
 ﻿using Nexus.Core.Authentication;
+using Nexus.Core.Authentication.EventManagers;
 using Nexus.Core.Authentication.ProviderValidators;
 
 namespace Nexus.Web.Configuration;
@@ -15,5 +16,7 @@ public static class DependencyConfiguration
         services.AddScoped<LoginOrchestrationService>();
         services.AddScoped<IProviderValidator, GoogleProviderValidator>();
         services.AddScoped<IProviderValidator, MicrosoftProviderValidator>();
+        services.AddTransient<ExternalLoginEventManager>();
+        services.AddTransient<SessionEventManager>();
     }
 }

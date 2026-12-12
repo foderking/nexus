@@ -13,22 +13,38 @@ public class LoginOrchestrationService(
 {
     public async Task<NexusResult<LoginOrchestrationResult, LoginOrchestrationError>> OrchestrateAsync(
         LoginOrchestrationModel model, CancellationToken cancellationToken) {
+        // validate claims
+        if (model.Properties?.Items.TryGetValue(ApplicationAuthProperties.ATTEMPT, out var value) != true ||
+            !Guid.TryParse(value, out var attemptId))
+            return new Failure<LoginOrchestrationError>(LoginOrchestrationError.ValidationError.Instance);
+
+        if (model.Properties?.Items.TryGetValue(ApplicationAuthProperties.ISSUER, out var issuer) != true 
+            || string.IsNullOrWhiteSpace(issuer))
+            return new Failure<LoginOrchestrationError>(LoginOrchestrationError.ValidationError.Instance);
+        
+        if (model.Principal is null) 
+            return new Failure<LoginOrchestrationError>(LoginOrchestrationError.ValidationError.Instance);
+
+        var subject = model.Principal.FindFirst("sub")?.Value;
+        
+        if (subject is null)
+            return new Failure<LoginOrchestrationError>(LoginOrchestrationError.ValidationError.Instance);
         // validate tenant
         var tenantIdOption = await loginService.ValidateLoginAsync(
-            model.AttemptId, model.Principal, model.Scheme, cancellationToken
+            attemptId, model.Principal, model.Scheme, cancellationToken
         );
 
         if (tenantIdOption.IsNone)
-            return LoginOrchestrationError.ExternalLoginValidationError.Instance;
+            return new Failure<LoginOrchestrationError>(LoginOrchestrationError.ExternalLoginValidationError.Instance);
 
         var authResult = new AuthenticationResult(
-            Issuer: model.Issuer,
-            Subject: model.Subject,
-            Email: model.Email,
-            FirstName: model.FirstName,
-            LastName: model.LastName,
-            TenantId: tenantIdOption.Value, 
-            AttemptId: model.AttemptId
+            Issuer: issuer,
+            Subject: subject,
+            Email: model.Principal.FindFirst(ClaimTypes.Email)?.Value,
+            FirstName: model.Principal.FindFirst(ClaimTypes.GivenName)?.Value,
+            LastName: model.Principal.FindFirst(ClaimTypes.Surname)?.Value,
+            TenantId: tenantIdOption.Val, 
+            AttemptId: attemptId
         );
 
         // resolve user
@@ -37,22 +53,22 @@ public class LoginOrchestrationService(
         );
 
         if (resolution is not IdentityResolutionResult.Resolved(var userId, var tenantUserId))
-            return LoginOrchestrationError.IdentityResolutionError.Instance;
+            return new Failure<LoginOrchestrationError>(LoginOrchestrationError.IdentityResolutionError.Instance);
         
         // provision user
         await provisioningService.ProvisionAsync(cancellationToken);
         
         var session = await sessionService.CreateSessionAsync(
-            tenantUserId, model.AttemptId, cancellationToken
+            tenantUserId, attemptId, cancellationToken
         );
         
         if (session.IsNone)
-            return LoginOrchestrationError.SessionCreationError.Instance;
+            return new Failure<LoginOrchestrationError>(LoginOrchestrationError.SessionCreationError.Instance);
 
 
         return new LoginOrchestrationResult(
             UserId: userId,
-            SessionId: session.Value,
+            SessionId: session.Val,
             TenantUserId: tenantUserId,
             TenantId: authResult.TenantId
         );

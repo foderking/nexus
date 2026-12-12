@@ -18,7 +18,7 @@ public class SessionEventManager: CookieAuthenticationEvents
             return;
         }
 
-        var sessionService = context.HttpContext
+        /*var sessionService = context.HttpContext
             .RequestServices
             .GetRequiredService<ApplicationSessionService>();
 
@@ -29,7 +29,7 @@ public class SessionEventManager: CookieAuthenticationEvents
         if (!valid)
         {
             context.RejectPrincipal();
-        }
+        }*/
     }
     
     public override Task RedirectToLogin(RedirectContext<CookieAuthenticationOptions> context){

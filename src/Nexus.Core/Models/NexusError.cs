@@ -1,3 +1,3 @@
 ﻿namespace Nexus.Core.Models;
 
-public record NexusError {}
+public interface NexusError {}

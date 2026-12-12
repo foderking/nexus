@@ -1,10 +1,14 @@
 ﻿namespace Nexus.Core.Models;
 
-public abstract record ApiResult<T>
+public union ApiResult<T>(
+    ApiResult<T>.NoContent,
+    ApiResult<T>.Ok,
+    ApiResult<T>.Created,
+    ApiResult<T>.Accepted
+)
 {
-    private ApiResult(){}
-    public record NoContent: ApiResult<T>;
-    public record Ok(T Value): ApiResult<T>;
-    public record Created(string Location, T? Value): ApiResult<T>;
-    public record Accepted(string Location, T? Value): ApiResult<T>;
+    public record NoContent;
+    public record Ok(T Value);
+    public record Created(string Location, T? Value);
+    public record Accepted(string Location, T? Value);
 }

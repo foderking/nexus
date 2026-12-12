@@ -22,9 +22,10 @@ public static class Program
         services.ConfigureAuthenticationServices(configuration);
         //services.ConfigureAuthorizationServices(configuration);
         //services.ConfigureRateLimitServices(configuration);
-        //services.ConfigureCorsServices(configuration);
+        services.ConfigureCorsServices(configuration);
         //services.ConfigureOpenTelemetryServices(configuration);
         //services.ConfigureMassTransitServices(configuration);
+        services.AddAntiforgery();
         services.ConfigureScalarServices(configuration);
         //services.ConfigureHangfireServices(configuration);
         services.ConfigureJsonServices(configuration);
@@ -42,10 +43,11 @@ public static class Program
         //    app.ConfigureLoggingApplication(configuration);
         //}
         //app.UseRouting();
-        //app.ConfigureCorsApplication(configuration);
+        app.ConfigureCorsApplication(configuration);
         app.ConfigureAuthenticationApplication(configuration);
         //app.ConfigureRateLimitApplication(configuration);
         //app.ConfigureAuthorizationApplication(configuration);
+        app.UseAntiforgery();
         //app.ConfigureOpenTelemetryApplication(configuration);
         app.ConfigureScalarApplication(configuration);
         //app.ConfigureHangfireApplication(configuration);

@@ -1,16 +1,19 @@
 ﻿namespace Nexus.Core.Authentication.Models;
 
-public abstract record IdentityResolutionResult
+public union IdentityResolutionResult(
+    IdentityResolutionResult.Resolved, 
+    IdentityResolutionResult.Denied,
+    IdentityResolutionResult.RequireProvisioning
+)
 {
-    private IdentityResolutionResult(){}
-    public record Resolved(Guid UserId, Guid TenantUserId) : IdentityResolutionResult;
-    public record Denied() : IdentityResolutionResult;
-    public record Inconsistent() : IdentityResolutionResult;
-    public record RequireProvisioning(ProvisioningType type) : IdentityResolutionResult;
+    public sealed record Resolved(Guid UserId, Guid TenantUserId);
+    public sealed record Denied();
+    public sealed record RequireProvisioning(ProvisioningType type);
 
     public enum ProvisioningType
     {
         NoExternalIdentity,
+        NoUser,
         NoTenantMembership,
     }
 }

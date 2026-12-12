@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Nexus.Core.Authentication.Models;
 using Nexus.Core.Models;
@@ -15,47 +16,31 @@ public class ExternalLoginEventManager: OpenIdConnectEvents
             .RequestServices
             .GetRequiredService<LoginOrchestrationService>();
         
-        if (context.Properties?.Items.TryGetValue(ApplicationAuthProperties.ATTEMPT, out var value) != true ||
-            !Guid.TryParse(value, out var attemptId)) {
-            context.Fail("Auth property missing.");
-            return;
-        }
-
-        if (context.Properties?.Items.TryGetValue(ApplicationAuthProperties.ISSUER, out var issuer) != true 
-            || string.IsNullOrWhiteSpace(issuer)) {
-            context.Fail("Auth property missing.");
-            return;
-        }
-        
-        if (context.Principal is null) {
-            context.Fail("Claims missing.");
-            return;
-        }
-
-        var subject = context.Principal.FindFirst("sub")?.Value;
-        
-        if (subject is null) {
-            context.Fail("Claims missing.");
-            return;
-        }
-        
         var orchestrationResult = await orchestrationService.OrchestrateAsync(
            new LoginOrchestrationModel(
-               AttemptId: attemptId,
+               Properties: context.Properties,
                Principal: context.Principal,
-               Scheme: context.Scheme.Name,
-               Subject: subject,
-               context.Principal.FindFirst(ClaimTypes.Email)?.Value,
-               context.Principal.FindFirst(ClaimTypes.GivenName)?.Value,
-               LastName: context.Principal.FindFirst(ClaimTypes.Surname)?.Value,
-               Issuer: issuer
+               Scheme: context.Scheme.Name
            ),
            context.HttpContext.RequestAborted
         );
 
-        if (orchestrationResult is not
-            NexusResult<LoginOrchestrationResult, LoginOrchestrationError>.Success(var res)) {
-            context.Fail("Login failed.");
+        if (orchestrationResult is not Success<LoginOrchestrationResult>(var res)) {
+        
+            context.HandleResponse(); // Stop default redirects or system behavior [1]
+    
+            var response = context.HttpContext.Response;
+            response.StatusCode = StatusCodes.Status401Unauthorized;
+            response.ContentType = "application/json";
+
+            // Extract the exact error string you supplied in context.Fail()
+            await response.WriteAsJsonAsync(new
+            {
+                Type = "https://ietf.org",
+                Title = "Unauthorized",
+                Status = StatusCodes.Status401Unauthorized,
+                Detail = "Authentication failed."
+            });
             return;
         }
 
@@ -69,7 +54,16 @@ public class ExternalLoginEventManager: OpenIdConnectEvents
             ]
         );
         
-        context.Principal = new ClaimsPrincipal(appIdentity);
+        //context.Principal = 
+        // Explicitly issue the authentication cookie
+        await context.HttpContext.SignInAsync(
+            AuthenticationSchemes.Cookies, 
+            new ClaimsPrincipal(appIdentity), 
+            context.Properties // Optional: preserves IsPersistent, ExpiresUtc, etc.
+        );
+
+        context.HandleResponse(); // Stop default redirects or system behavior [1]
+        context.Response.Redirect("/api/auth/me");
     }
     
     public override Task TokenValidated(TokenValidatedContext context) {
