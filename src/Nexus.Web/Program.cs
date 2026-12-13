@@ -30,6 +30,7 @@ public static class Program
         //services.ConfigureHangfireServices(configuration);
         services.ConfigureJsonServices(configuration);
         services.ConfigureEndpointsServices(configuration);
+        services.ConfigureFrontendServices(configuration);
     }
 
     public static void ConfigurePipelines(this WebApplication app, IConfiguration configuration) {
@@ -43,6 +44,7 @@ public static class Program
         //    app.ConfigureLoggingApplication(configuration);
         //}
         //app.UseRouting();
+        app.UseStaticFiles(); 
         app.ConfigureCorsApplication(configuration);
         app.ConfigureAuthenticationApplication(configuration);
         //app.ConfigureRateLimitApplication(configuration);
@@ -52,5 +54,6 @@ public static class Program
         app.ConfigureScalarApplication(configuration);
         //app.ConfigureHangfireApplication(configuration);
         app.ConfigureEndpointsApplication(configuration);
+        app.ConfigureFrontendApplication(configuration);
     }
 }

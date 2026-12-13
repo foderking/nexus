@@ -28,6 +28,7 @@
       <ProjectReference Include="..\Nexus.Application\Nexus.Application.csproj" />
       <ProjectReference Include="..\Nexus.Core\Nexus.Core.csproj" />
       <ProjectReference Include="..\Nexus.Database\Nexus.Database.csproj" />
+      <ProjectReference Include="..\Nexus.UI\Nexus.UI.csproj" />
     </ItemGroup>
 
 </Project>

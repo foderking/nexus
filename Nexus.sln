@@ -13,6 +13,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nexus.Application", "src\Ne
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nexus.Core", "src\Nexus.Core\Nexus.Core.csproj", "{EC1A2852-C8D4-45AE-9512-1DD8A2D15A62}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nexus.UI", "src\Nexus.UI\Nexus.UI.csproj", "{D9D76034-ACDF-4CCA-B636-40C5401621C4}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -35,5 +37,9 @@ Global
 		{EC1A2852-C8D4-45AE-9512-1DD8A2D15A62}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{EC1A2852-C8D4-45AE-9512-1DD8A2D15A62}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{EC1A2852-C8D4-45AE-9512-1DD8A2D15A62}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D9D76034-ACDF-4CCA-B636-40C5401621C4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D9D76034-ACDF-4CCA-B636-40C5401621C4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D9D76034-ACDF-4CCA-B636-40C5401621C4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D9D76034-ACDF-4CCA-B636-40C5401621C4}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
