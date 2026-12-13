@@ -34,7 +34,7 @@ public static class Program
     }
 
     public static void ConfigurePipelines(this WebApplication app, IConfiguration configuration) {
-        app.UseForwardedHeaders();
+        app.ConfigureProxyApplication(configuration);
         //app.UseExceptionHandler();
         if (app.Environment.IsProduction()) {
             app.UseHsts();

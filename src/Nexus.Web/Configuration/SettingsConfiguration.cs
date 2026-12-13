@@ -18,5 +18,9 @@ public static class SettingsConfiguration
             .BindConfiguration(MicrosoftAuthSettings.NAME)
             .ValidateDataAnnotations()
             .ValidateOnStart();
+        services.AddOptions<ProxySettings>()
+            .BindConfiguration(ProxySettings.NAME)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
     }
 }

@@ -54,12 +54,15 @@ public class ExternalLoginEventManager: OpenIdConnectEvents
             ]
         );
         
-        //context.Principal = 
-        // Explicitly issue the authentication cookie
         await context.HttpContext.SignInAsync(
             AuthenticationSchemes.Cookies, 
             new ClaimsPrincipal(appIdentity), 
-            context.Properties // Optional: preserves IsPersistent, ExpiresUtc, etc.
+            new AuthenticationProperties
+            {
+                IsPersistent = context.Properties?.IsPersistent ?? false,
+                ExpiresUtc = context.Properties?.ExpiresUtc,
+                RedirectUri = context.Properties?.RedirectUri
+            }
         );
 
         context.HandleResponse(); // Stop default redirects or system behavior [1]
