@@ -3,9 +3,8 @@
 public record AuthenticationResult (
     string Issuer,
     string Subject,
-    string? Email,
-    string? FirstName,
-    string? LastName,
+    string Email,
+    string Name,
     Guid TenantId,
     Guid AttemptId
 );

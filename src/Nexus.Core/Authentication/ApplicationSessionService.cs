@@ -83,6 +83,7 @@ public class ApplicationSessionService(NexusDbContext dbContext, TimeProvider ti
                 x.Id == sessionId
                 && x.Status == SessionStatus.Active
                 && x.TenantUser!.Status == TenantUserStatus.Active
+                && x.TenantUser!.Tenant!.Status == TenantStatus.Active
                 && x.TenantUser!.User!.Status == UserStatus.Active
             )
             .Select(x => (DateTimeOffset?) x.ExpiresAt)

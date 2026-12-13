@@ -22,7 +22,8 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
         var tenantIdentityProvider = await dbContext.ReadOnly<TenantIdentityProvider>()
             .Where(x => 
                 x.Tenant!.Slug == model.TenantSlug && x.Enabled && 
-                x.IdentityProvider!.ProviderType == model.ProviderType // && x.Tenant.Status == active in future? and provider == enabled?
+                x.Tenant.Status == TenantStatus.Active && 
+                x.IdentityProvider!.ProviderType == model.ProviderType 
             )
             .Select(x => new { x.Id, x.Configuration, x.IdentityProvider!.Scheme })
             .SingleOrDefaultAsync(cancellationToken);

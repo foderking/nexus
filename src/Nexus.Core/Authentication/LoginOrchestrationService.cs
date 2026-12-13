@@ -30,6 +30,16 @@ public class LoginOrchestrationService(
         if (subject is null)
             return new Failure<LoginOrchestrationError>(LoginOrchestrationError.ValidationError.Instance);
         
+        var email = model.Principal.FindFirst("email")?.Value;
+        
+        if (email is null)
+            return new Failure<LoginOrchestrationError>(LoginOrchestrationError.ValidationError.Instance);
+        
+        var name = model.Principal.FindFirst("name")?.Value;
+        
+        if (name is null)
+            return new Failure<LoginOrchestrationError>(LoginOrchestrationError.ValidationError.Instance);
+        
         // validate tenant
         var tenantIdOption = await loginService.ValidateLoginAsync(
             attemptId, model.Principal, model.Scheme, cancellationToken
@@ -37,14 +47,15 @@ public class LoginOrchestrationService(
 
         if (tenantIdOption.IsNone)
             return new Failure<LoginOrchestrationError>(LoginOrchestrationError.ExternalLoginValidationError.Instance);
+        
+        var tenantId = tenantIdOption.Val;
 
         var authResult = new AuthenticationResult(
             Issuer: issuer,
             Subject: subject,
-            Email: model.Principal.FindFirst(ClaimTypes.Email)?.Value,
-            FirstName: model.Principal.FindFirst(ClaimTypes.GivenName)?.Value,
-            LastName: model.Principal.FindFirst(ClaimTypes.Surname)?.Value,
-            TenantId: tenantIdOption.Val, 
+            Email: email,
+            Name: name,
+            TenantId: tenantId,
             AttemptId: attemptId
         );
 
