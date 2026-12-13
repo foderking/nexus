@@ -11,18 +11,18 @@ public union LoginOrchestrationError(
 {
     public record ExternalLoginValidationError
     {
-        public static ExternalLoginValidationError Instance = new();
+        public static readonly ExternalLoginValidationError Instance = new();
     };
     public record IdentityResolutionError
     {
-        public static IdentityResolutionError Instance = new();
+        public static readonly IdentityResolutionError Instance = new();
     };
     public record SessionCreationError
     {
-        public static SessionCreationError Instance = new();
+        public static readonly SessionCreationError Instance = new();
     };
     public record ValidationError: NexusError
     {
-        public static ValidationError Instance = new();
+        public static readonly ValidationError Instance = new();
     };
 }

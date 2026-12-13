@@ -3,7 +3,7 @@
 public sealed record Some<T>(T value);
 public sealed record None
 {
-    public static None Instance => new();
+    public static readonly None Instance = new();
 };
 public union NexusOption<T>(Some<T>, None)
 {

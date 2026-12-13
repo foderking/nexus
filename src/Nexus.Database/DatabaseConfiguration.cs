@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Nexus.Database.Enums;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
@@ -22,5 +23,12 @@ public static class DatabaseConfiguration
         options.MapEnum<IdentityProviderType>();
         options.MapEnum<AuthenticationStatus>();
         options.MapEnum<SessionStatus>();
+        options.ConfigureDataSource(dataSource => dataSource
+            .EnableDynamicJson()
+            .ConfigureJsonOptions(new JsonSerializerOptions
+            {
+                // This allows System.Text.Json to find $type anywhere in the jsonb payload
+                AllowOutOfOrderMetadataProperties = true
+            }));
     }
 }

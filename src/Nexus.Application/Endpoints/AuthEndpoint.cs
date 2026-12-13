@@ -16,7 +16,7 @@ public static class AuthEndpoint
         var app = application.MapGroup("").WithTags("Auth");
 
         app.MapGet("/auth/login", Login.Handle).AllowAnonymous();
-        app.MapPost("/auth/google", new Func<List<TenantProviderConfiguration>>(() =>
+        app.MapGet("/auth/google", new Func<List<TenantProviderConfiguration>>(() =>
         {
             return [
                 new TenantProviderConfiguration.Microsoft(new Guid("1857e124-8040-4599-b9f1-fe5c1c4ba502")),

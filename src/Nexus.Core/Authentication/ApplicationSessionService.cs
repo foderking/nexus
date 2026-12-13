@@ -75,35 +75,31 @@ public class ApplicationSessionService(NexusDbContext dbContext, TimeProvider ti
     }
 
     public async Task<bool> ValidateSessionAsync(Guid sessionId, CancellationToken cancellationToken) {
+        //LATER: cache every N minutes
         var timeNow = timeProvider.GetUtcNow();
-        
-        // check if active and automatically change status of expired sessions
-        return (await dbContext.Database
-            .SqlQueryRaw<bool>(@"
-                update id.session s
-                set status = 
-                    case 
-                    -- session expires (expire)
-                    when {0} >= expires_at 
-                        then {1}::session_status -- session expires
-                    -- valid session    
-                    when tu.status = {5}::tenant_user_status 
-                    and u.status = {6}::user_status
-                        then status
-                    -- user or tenant membership not active (revoke)
-                    else {4}::session_status end
-                output 
-                    case 
-                    when {0} < DELETED.expires_at 
-                    then true 
-                    else false end
-                join id.tenant_user tu on tu.id = s.tenant_user_id              
-                join id.tenant t on t.id = tu.tenant_id
-                join td.user u on u.id = tu.user_id               
-                where id = {2} and status = {3}::session_status", 
-                timeNow, SessionStatus.Expired, sessionId, SessionStatus.Active, SessionStatus.Revoked,
-                TenantUserStatus.Active, UserStatus.Active)
-            .ToListAsync(cancellationToken))
-            .SingleOrDefault();
+        // get current session
+        var currentSessionTime = await dbContext.ReadOnly<Session>()
+            .Where(x =>
+                x.Id == sessionId
+                && x.Status == SessionStatus.Active
+                && x.TenantUser!.Status == TenantUserStatus.Active
+                && x.TenantUser!.User!.Status == UserStatus.Active
+            )
+            .Select(x => (DateTimeOffset?) x.ExpiresAt)
+            .SingleOrDefaultAsync(cancellationToken);
+        // session not active
+        if (currentSessionTime is null) return false;
+        // valid session
+        if (timeNow < currentSessionTime)
+            return true;
+        // current session as expired
+        await dbContext.Set<Session>()
+            .Where(x => x.Id == sessionId && x.Status == SessionStatus.Active)
+            .ExecuteUpdateAsync(
+                setter =>
+                    setter.SetProperty(x => x.Status, SessionStatus.Expired),
+                cancellationToken
+            );
+        return false;
     }
 }
