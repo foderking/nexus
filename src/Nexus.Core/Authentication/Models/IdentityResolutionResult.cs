@@ -13,7 +13,6 @@ public union IdentityResolutionResult(
     public enum ProvisioningType
     {
         NoExternalIdentity,
-        NoUser,
         NoTenantMembership,
     }
 }

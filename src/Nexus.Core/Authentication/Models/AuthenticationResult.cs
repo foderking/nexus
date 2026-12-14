@@ -3,7 +3,7 @@
 public record AuthenticationResult (
     string Issuer,
     string Subject,
-    string Email,
+    string? Email,
     string Name,
     Guid TenantId,
     Guid AttemptId

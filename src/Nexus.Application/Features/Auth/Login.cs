@@ -34,7 +34,7 @@ public class Login
         
         var properties = new AuthenticationProperties
         {
-            //RedirectUri = loginResultValue.ReturnPath,
+            RedirectUri = loginResultValue.ReturnPath,
             Items = { [ApplicationAuthProperties.ATTEMPT] = loginResultValue.Id.ToString() }
         };
 

@@ -5,5 +5,6 @@ namespace Nexus.Core.Authentication.Models;
 public record ExternalLoginModel(
     string TenantSlug, 
     IdentityProviderType ProviderType, 
-    string? ReturnPath
+    string? ReturnPath,
+    string? IpAddress
 );

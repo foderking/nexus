@@ -22,9 +22,13 @@ public class ApplicationSessionService(NexusDbContext dbContext, TimeProvider ti
                 x.TenantUserId == tenantUserId && x.Status == SessionStatus.Active
             )
             .ExecuteUpdateAsync(
-                setters => setters.SetProperty(
-                    x => x.Status, SessionStatus.Inactive
-                ),
+                setters => 
+                    setters.SetProperty(
+                        x => x.Status, SessionStatus.Inactive
+                    )
+                    .SetProperty(
+                        x => x.RevokedAt, currentTime
+                    ),
                 cancellationToken
             );
 

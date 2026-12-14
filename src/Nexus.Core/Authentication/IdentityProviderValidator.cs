@@ -11,17 +11,8 @@ public class IdentityProviderValidator(IEnumerable<IProviderValidator> validator
     readonly Dictionary<IdentityProviderType, IProviderValidator> providerValidatorDict =
         validators.ToDictionary(x => x.ProviderType);
 
-    public bool Validate(string scheme, ClaimsPrincipal principal, TenantProviderConfiguration config) {
-        IdentityProviderType? provType = scheme switch
-        {
-            AuthenticationSchemes.Google => IdentityProviderType.Google,
-            AuthenticationSchemes.Microsoft => IdentityProviderType.Microsoft,
-            _ => null
-        };
-        
-        if (provType is null) return false;
-
-        if (!providerValidatorDict.TryGetValue(provType.Value, out var providerValidator))
+    public bool Validate(IdentityProviderType provType, ClaimsPrincipal principal, TenantProviderConfiguration config) {
+        if (!providerValidatorDict.TryGetValue(provType, out var providerValidator))
             return false;
 
         return providerValidator.Validate(principal, config);

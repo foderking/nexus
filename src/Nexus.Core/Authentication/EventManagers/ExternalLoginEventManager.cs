@@ -3,12 +3,13 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Nexus.Core.Authentication.Models;
 using Nexus.Core.Models;
 
 namespace Nexus.Core.Authentication.EventManagers;
 
-public class ExternalLoginEventManager: OpenIdConnectEvents
+public class ExternalLoginEventManager(ILogger<ExternalLoginEventManager> logger): OpenIdConnectEvents
 {
     
     public override async Task TicketReceived(TicketReceivedContext context) {
@@ -27,6 +28,7 @@ public class ExternalLoginEventManager: OpenIdConnectEvents
 
         if (orchestrationResult is not Success<LoginOrchestrationResult>(var res)) {
         
+            logger.LogInformation("External login failed with error of {0}", orchestrationResult.Error);
             context.HandleResponse(); // Stop default redirects or system behavior [1]
     
             var response = context.HttpContext.Response;
@@ -54,19 +56,13 @@ public class ExternalLoginEventManager: OpenIdConnectEvents
             ]
         );
         
-        await context.HttpContext.SignInAsync(
-            AuthenticationSchemes.Cookies, 
-            new ClaimsPrincipal(appIdentity), 
-            new AuthenticationProperties
-            {
-                IsPersistent = context.Properties?.IsPersistent ?? false,
-                ExpiresUtc = context.Properties?.ExpiresUtc,
-                RedirectUri = context.Properties?.RedirectUri
-            }
-        );
+        context.Principal= new ClaimsPrincipal(appIdentity);
+        context.Properties = new AuthenticationProperties
+        {
+            IsPersistent = true,   // writes Expires = now + ExpiryInHours
+            AllowRefresh = true,   // sliding renewal re-issues the cookie with a new Expires
+        };
 
-        context.HandleResponse(); // Stop default redirects or system behavior [1]
-        context.Response.Redirect("/api/auth/me");
     }
     
     public override Task TokenValidated(TokenValidatedContext context) {

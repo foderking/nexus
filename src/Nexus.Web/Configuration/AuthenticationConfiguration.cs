@@ -8,8 +8,6 @@ namespace Nexus.Web.Configuration;
 
 public static class AuthenticationConfiguration
 {
-    private const string COOKIE_SCHEME = "ApplicationCookie";
-    
     public static void ConfigureAuthenticationServices(this IServiceCollection services, IConfiguration configuration) {
         var cookieSettings = configuration.GetSection(CookieSettings.NAME).Get<CookieSettings>()
             ?? throw new InvalidOperationException("Cookie configuration is missing.");

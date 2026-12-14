@@ -13,6 +13,7 @@ public static class Program
     }
 
     public static void ConfigureServices(this IServiceCollection services, IConfiguration configuration) {
+        services.ConfigureProxyServices(configuration);
         //services.AddProblemDetails();
         //services.AddExceptionHandler<GlobalExceptionHandler>();
         services.ConfigureSettingsServices(configuration);

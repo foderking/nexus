@@ -21,8 +21,18 @@ public union LoginOrchestrationError(
     {
         public static readonly SessionCreationError Instance = new();
     };
-    public record ValidationError: NexusError
-    {
-        public static readonly ValidationError Instance = new();
-    };
+    public record ValidationError(string Message);
+
+    public override string ToString() =>
+        this switch
+        {
+            ExternalLoginValidationError _ => 
+                "LoginOrchestrationError[ExternalLoginValidationError]",
+            IdentityResolutionError _ =>
+                "LoginOrchestrationError[IdentityResolutionError]",
+            SessionCreationError _ =>
+                "LoginOrchestrationError[SessionCreationError]",
+            ValidationError(var m) =>
+                $"LoginOrchestrationError[ValidationError={m}]"
+        };
 }

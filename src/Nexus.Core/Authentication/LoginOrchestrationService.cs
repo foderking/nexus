@@ -1,5 +1,4 @@
-﻿using System.Security.Claims;
-using Nexus.Core.Authentication.Models;
+﻿using Nexus.Core.Authentication.Models;
 using Nexus.Core.Models;
 
 namespace Nexus.Core.Authentication;
@@ -8,7 +7,8 @@ public class LoginOrchestrationService(
     ExternalLoginService loginService,
     IdentityResolutionService resolutionService,
     ApplicationSessionService sessionService,
-    AccountProvisioningService provisioningService
+    AccountProvisioningService provisioningService,
+    TimeProvider timeProvider
 )
 {
     public async Task<NexusResult<LoginOrchestrationResult, LoginOrchestrationError>> OrchestrateAsync(
@@ -16,29 +16,35 @@ public class LoginOrchestrationService(
         // validate claims
         if (model.Properties?.Items.TryGetValue(ApplicationAuthProperties.ATTEMPT, out var value) != true ||
             !Guid.TryParse(value, out var attemptId))
-            return new Failure<LoginOrchestrationError>(LoginOrchestrationError.ValidationError.Instance);
+            return new Failure<LoginOrchestrationError>(
+                new LoginOrchestrationError.ValidationError("Attempt property not found")
+            );
 
         if (model.Properties?.Items.TryGetValue(ApplicationAuthProperties.ISSUER, out var issuer) != true 
             || string.IsNullOrWhiteSpace(issuer))
-            return new Failure<LoginOrchestrationError>(LoginOrchestrationError.ValidationError.Instance);
+            return new Failure<LoginOrchestrationError>(
+                new LoginOrchestrationError.ValidationError("Issuer property not found")
+            );
         
         if (model.Principal is null) 
-            return new Failure<LoginOrchestrationError>(LoginOrchestrationError.ValidationError.Instance);
+            return new Failure<LoginOrchestrationError>(
+                new LoginOrchestrationError.ValidationError("Principal not found")
+            );
 
         var subject = model.Principal.FindFirst("sub")?.Value;
         
         if (subject is null)
-            return new Failure<LoginOrchestrationError>(LoginOrchestrationError.ValidationError.Instance);
+            return new Failure<LoginOrchestrationError>(
+                new LoginOrchestrationError.ValidationError("Subject claim not found")
+            );
         
-        var email = model.Principal.FindFirst("email")?.Value;
+        var email = model.Principal.FindFirst("email")?.Value
+            ?? model.Principal.FindFirst("preferred_username")?.Value;
         
-        if (email is null)
-            return new Failure<LoginOrchestrationError>(LoginOrchestrationError.ValidationError.Instance);
-        
-        var name = model.Principal.FindFirst("name")?.Value;
-        
-        if (name is null)
-            return new Failure<LoginOrchestrationError>(LoginOrchestrationError.ValidationError.Instance);
+        var name = model.Principal.FindFirst("name")?.Value
+            ?? email
+            ?? model.Principal.FindFirst("preferred_username")?.Value
+            ?? $"User{timeProvider.GetUtcNow().ToUnixTimeSeconds()}";
         
         // validate tenant
         var tenantIdOption = await loginService.ValidateLoginAsync(

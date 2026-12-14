@@ -18,7 +18,7 @@ partial class NexusDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213123629_EditUserNames";
+    public override string LastMigrationId => "20261214135953_AddUserEmail";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -343,6 +343,10 @@ partial class NexusDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("display_name");
+
+                b.Property<string>("Email")
+                    .HasColumnType("text")
+                    .HasColumnName("email");
 
                 b.Property<UserStatus>("Status")
                     .HasColumnType("user_status")

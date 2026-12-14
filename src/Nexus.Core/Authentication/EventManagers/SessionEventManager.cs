@@ -1,22 +1,31 @@
 ﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Nexus.Core.Authentication.Models;
 
 namespace Nexus.Core.Authentication.EventManagers;
 
-public class SessionEventManager: CookieAuthenticationEvents
+public class SessionEventManager(ILogger<SessionEventManager> logger): CookieAuthenticationEvents
 {
 
     public override async Task ValidatePrincipal(CookieValidatePrincipalContext context) {
         
         var rawSessionId = context.Principal?.FindFirst(ApplicationClaims.Session)?.Value;
 
-        if (!Guid.TryParse(rawSessionId, out var sessionId))
-        {
+        if (!Guid.TryParse(rawSessionId, out var sessionId)) {
+            logger.LogInformation("Failed to extract session claim");
             context.RejectPrincipal();
             return;
         }
+        
+        /*var endpoint = context.HttpContext.GetEndpoint();
+
+        // Skip session lookup on anonymous endpoints
+        if (endpoint?.Metadata.GetMetadata<IAllowAnonymous>() is not null)
+            return;*/
 
         var sessionService = context.HttpContext
             .RequestServices
@@ -26,9 +35,10 @@ public class SessionEventManager: CookieAuthenticationEvents
             sessionId, context.HttpContext.RequestAborted
         );
 
-        if (!valid)
-        {
+        if (!valid) {
+            logger.LogInformation("Session state is invalid");
             context.RejectPrincipal();
+            return;
         }
     }
     

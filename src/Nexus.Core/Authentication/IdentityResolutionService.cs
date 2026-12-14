@@ -38,13 +38,9 @@ public class IdentityResolutionService(NexusDbContext dbContext)
             return new IdentityResolutionResult.RequireProvisioning(
                 IdentityResolutionResult.ProvisioningType.NoExternalIdentity
             );
-        if (idResult.TenantUserId is null)
+        if (idResult.TenantUserId is null || idResult.UserId is null)
             return new IdentityResolutionResult.RequireProvisioning(
                 IdentityResolutionResult.ProvisioningType.NoTenantMembership
-            );
-        if (idResult.UserId is null)
-            return new IdentityResolutionResult.RequireProvisioning(
-                IdentityResolutionResult.ProvisioningType.NoUser
             );
         /*var user = await dbContext.ReadOnly<User>()
             .Where(x => x.Id == extId.UserId)

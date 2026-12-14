@@ -9,13 +9,6 @@ using Nexus.Database.Enums;
 
 namespace Nexus.Core.Authentication;
 
-public record ExternalLoginModel(
-    string TenantSlug, 
-    IdentityProviderType ProviderType, 
-    string? ReturnPath, 
-    string? IpAddress
-);
-
 public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timeProvider, IdentityProviderValidator providerValidationService)
 {
     public async Task<NexusResult<ExternalLoginResult, GenericError>> InitiateLoginAsync(ExternalLoginModel model, CancellationToken cancellationToken) {
@@ -55,6 +48,14 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
         return new ExternalLoginResult(authAttempt.Id, tenantIdentityProvider.Scheme, returnPath);
     }
 
+    /// <summary>
+    ///  Checks if authentication attempt is valid
+    /// </summary>
+    /// <param name="attemptId"></param>
+    /// <param name="principal"></param>
+    /// <param name="scheme"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
     public async Task<NexusOption<Guid>> ValidateLoginAsync(Guid attemptId, ClaimsPrincipal principal, string scheme, CancellationToken cancellationToken) {
         var timeNow = timeProvider.GetUtcNow();
         
@@ -82,7 +83,8 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
         var attempt = await dbContext.ReadOnly<AuthenticationAttempt>()
             .Where(x => x.Id == attemptId)
             .Select(x => 
-                new {x.Status, x.Scheme, x.ProviderConfiguration, x.TenantIdentityProvider!.TenantId}
+                new {x.Status, x.Scheme, x.ProviderConfiguration, x.TenantIdentityProvider!.TenantId,
+                    x.TenantIdentityProvider!.IdentityProvider!.ProviderType}
             )
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -90,7 +92,7 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
             return None.Instance;
 
         var attemptValid = attempt.Scheme == scheme &&
-            providerValidationService.Validate(attempt.Scheme, principal, attempt.ProviderConfiguration);
+            providerValidationService.Validate(attempt.ProviderType, principal, attempt.ProviderConfiguration);
         
         affected = await dbContext.Set<AuthenticationAttempt>()
             .Where(x =>
