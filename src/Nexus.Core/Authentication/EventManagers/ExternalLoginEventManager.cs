@@ -29,20 +29,8 @@ public class ExternalLoginEventManager(ILogger<ExternalLoginEventManager> logger
         if (orchestrationResult is not Success<LoginOrchestrationResult>(var res)) {
         
             logger.LogInformation("External login failed with error of {0}", orchestrationResult.Error);
-            context.HandleResponse(); // Stop default redirects or system behavior [1]
-    
-            var response = context.HttpContext.Response;
-            response.StatusCode = StatusCodes.Status401Unauthorized;
-            response.ContentType = "application/json";
-
-            // Extract the exact error string you supplied in context.Fail()
-            await response.WriteAsJsonAsync(new
-            {
-                Type = "https://ietf.org",
-                Title = "Unauthorized",
-                Status = StatusCodes.Status401Unauthorized,
-                Detail = "Authentication failed."
-            });
+            context.HandleResponse();
+            context.HttpContext.Response.Redirect("/error/401");
             return;
         }
 
