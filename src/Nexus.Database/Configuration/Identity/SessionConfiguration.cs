@@ -12,7 +12,6 @@ public class SessionConfiguration: IEntityTypeConfiguration<Session>
 
         builder
             .HasIndex(x => new {x.TenantUserId, x.Status})
-            .HasFilter("status = 'active'")
-            .IsUnique();
+            .HasFilter("status = 'active'");
     }
 }

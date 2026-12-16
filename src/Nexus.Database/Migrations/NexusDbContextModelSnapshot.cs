@@ -18,7 +18,7 @@ partial class NexusDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214135953_AddUserEmail";
+    public override string LastMigrationId => "20261216225823_DropUniqueActiveSessionConstraint";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -214,7 +214,6 @@ partial class NexusDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_session_authentication_attempt_id");
 
                 b.HasIndex("TenantUserId", "Status")
-                    .IsUnique()
                     .HasDatabaseName("ix_session_tenant_user_id_status")
                     .HasFilter("status = 'active'");
 
