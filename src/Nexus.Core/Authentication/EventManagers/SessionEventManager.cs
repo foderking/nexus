@@ -21,11 +21,11 @@ public class SessionEventManager(ILogger<SessionEventManager> logger): CookieAut
             return;
         }
         
-        /*var endpoint = context.HttpContext.GetEndpoint();
+        var endpoint = context.HttpContext.GetEndpoint();
 
-        // Skip session lookup on anonymous endpoints
+        // Skip session lookup on anonymous endpoints (reading context.User in anonyous endpoint might read revoked session)
         if (endpoint?.Metadata.GetMetadata<IAllowAnonymous>() is not null)
-            return;*/
+            return;
 
         var sessionService = context.HttpContext
             .RequestServices
@@ -37,6 +37,7 @@ public class SessionEventManager(ILogger<SessionEventManager> logger): CookieAut
 
         if (!valid) {
             logger.LogInformation("Session state is invalid");
+            await context.HttpContext.SignOutAsync(AuthenticationSchemes.Cookies);
             context.RejectPrincipal();
             return;
         }

@@ -28,7 +28,7 @@ public class ExternalLoginEventManager(ILogger<ExternalLoginEventManager> logger
 
         if (orchestrationResult is not Success<LoginOrchestrationResult>(var res)) {
         
-            logger.LogInformation("External login failed with error of {0}", orchestrationResult.Error);
+            logger.LogInformation("External login failed with error of {Error}", orchestrationResult.Error);
             context.HandleResponse();
             context.HttpContext.Response.Redirect("/error/401");
             return;
