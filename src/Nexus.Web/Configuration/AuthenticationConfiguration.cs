@@ -32,6 +32,9 @@ public static class AuthenticationConfiguration
             options.SlidingExpiration = true;
 
             options.EventsType = typeof(SessionEventManager);
+
+            options.LoginPath = "/login";
+            options.AccessDeniedPath = "/error/403";
         })
         .AddOpenIdConnect(AuthenticationSchemes.Google, OpenIdConfigurator.Configure(
             new OpenIdConfigurator.Options
