@@ -13,25 +13,8 @@ public class ApplicationSessionService(NexusDbContext dbContext, TimeProvider ti
 {
     //TODO record session revocation, tenant switching.
     public async Task<NexusOption<Guid>> CreateSessionAsync(Guid tenantUserId, Guid attemptId, CancellationToken cancellationToken) {
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        
         var currentTime = timeProvider.GetUtcNow();
-        // deactivate old session
-        await dbContext.Set<Session>()
-            .Where(x => 
-                x.TenantUserId == tenantUserId && x.Status == SessionStatus.Active
-            )
-            .ExecuteUpdateAsync(
-                setters => 
-                    setters.SetProperty(
-                        x => x.Status, SessionStatus.Inactive
-                    )
-                    .SetProperty(
-                        x => x.RevokedAt, currentTime
-                    ),
-                cancellationToken
-            );
-
+        
         var newSession = new Session
         {
             TenantUserId = tenantUserId,
@@ -44,24 +27,30 @@ public class ApplicationSessionService(NexusDbContext dbContext, TimeProvider ti
             )
         };
 
-        try {
-            dbContext.Add(newSession);
-            await dbContext.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-        }
-        // voilation of single active session constraint
-        catch  (DbUpdateException ex)
-            when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }) {
-            await transaction.RollbackAsync(cancellationToken);
-            return None.Instance;
-        }
+        dbContext.Add(newSession);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         return newSession.Id;
     }
 
-    public async Task RevokeSessionAsync(Guid tenantUserId, CancellationToken cancellationToken) {
-        var currentTime = timeProvider.GetUtcNow();
-        
+    public async Task RevokeSessionAsync(Guid sessionId, CancellationToken cancellationToken) {
+        await dbContext.Set<Session>()
+            .Where(x => 
+                x.Id == sessionId && x.Status == SessionStatus.Active
+            )
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(
+                        x => x.Status, SessionStatus.Revoked
+                    )
+                    .SetProperty(
+                        x => x.RevokedAt, timeProvider.GetUtcNow()
+                    ),
+                cancellationToken
+            );
+    }
+    
+    public async Task RevokeAllSessionsAsync(Guid tenantUserId, CancellationToken cancellationToken) {
         await dbContext.Set<Session>()
             .Where(x => 
                 x.TenantUserId == tenantUserId && x.Status == SessionStatus.Active
@@ -72,7 +61,7 @@ public class ApplicationSessionService(NexusDbContext dbContext, TimeProvider ti
                         x => x.Status, SessionStatus.Revoked
                     )
                     .SetProperty(
-                        x => x.RevokedAt, currentTime
+                        x => x.RevokedAt, timeProvider.GetUtcNow()
                     ),
                 cancellationToken
             );

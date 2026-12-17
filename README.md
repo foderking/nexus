@@ -15,3 +15,5 @@ A high performance College Based Testing (C.B.T) software.
 
 ## Performance
 Targetting 200ms p95, 500ms p99 for reads and 500ms p95, 1s p99 for writes
+
+Overall application should respond under 1 second.
