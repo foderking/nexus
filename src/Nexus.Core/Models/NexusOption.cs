@@ -9,6 +9,7 @@ public union NexusOption<T>(Some<T>, None)
 {
 
     public bool IsNone => this is None;
+    public bool IsSome => this is Some<T>;
 
     public T Val => this is Some<T>(var val)
         ? val

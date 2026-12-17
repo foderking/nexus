@@ -7,8 +7,7 @@ public class LoginOrchestrationService(
     ExternalLoginService loginService,
     IdentityResolutionService resolutionService,
     ApplicationSessionService sessionService,
-    AccountProvisioningService provisioningService,
-    TimeProvider timeProvider
+    AccountProvisioningService provisioningService
 )
 {
     public async Task<NexusResult<LoginOrchestrationResult, LoginOrchestrationError>> OrchestrateAsync(
@@ -31,39 +30,15 @@ public class LoginOrchestrationService(
                 new LoginOrchestrationError.ValidationError("Principal not found")
             );
 
-        var subject = model.Principal.FindFirst("sub")?.Value;
-        
-        if (subject is null)
-            return new Failure<LoginOrchestrationError>(
-                new LoginOrchestrationError.ValidationError("Subject claim not found")
-            );
-        
-        var email = model.Principal.FindFirst("email")?.Value
-            ?? model.Principal.FindFirst("preferred_username")?.Value;
-        
-        var name = model.Principal.FindFirst("name")?.Value
-            ?? email
-            ?? model.Principal.FindFirst("preferred_username")?.Value
-            ?? $"User{timeProvider.GetUtcNow().ToUnixTimeSeconds()}";
-        
         // validate tenant
         var tenantIdOption = await loginService.ValidateLoginAsync(
-            attemptId, model.Principal, model.Scheme, cancellationToken
+            attemptId, issuer, model.Principal, model.Scheme, cancellationToken
         );
 
         if (tenantIdOption.IsNone)
             return new Failure<LoginOrchestrationError>(LoginOrchestrationError.ExternalLoginValidationError.Instance);
         
-        var tenantId = tenantIdOption.Val;
-
-        var authResult = new AuthenticationResult(
-            Issuer: issuer,
-            Subject: subject,
-            Email: email,
-            Name: name,
-            TenantId: tenantId,
-            AttemptId: attemptId
-        );
+        var authResult = tenantIdOption.Val;
 
         // resolve user
         var resolution = await resolutionService.ResolveAsync(

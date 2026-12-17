@@ -9,7 +9,11 @@ using Nexus.Database.Enums;
 
 namespace Nexus.Core.Authentication;
 
-public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timeProvider, IdentityProviderValidator providerValidationService)
+public class ExternalLoginService(
+    NexusDbContext dbContext, TimeProvider timeProvider, 
+    IdentityProviderValidator providerValidationService,
+    ClaimExtractor claimsExtractor
+    )
 {
     public async Task<NexusResult<ExternalLoginResult, GenericError>> InitiateLoginAsync(ExternalLoginModel model, CancellationToken cancellationToken) {
         var tenantIdentityProvider = await dbContext.ReadOnly<TenantIdentityProvider>()
@@ -48,18 +52,12 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
         return new ExternalLoginResult(authAttempt.Id, tenantIdentityProvider.Scheme, returnPath);
     }
 
-    /// <summary>
-    ///  Checks if authentication attempt is valid
-    /// </summary>
-    /// <param name="attemptId"></param>
-    /// <param name="principal"></param>
-    /// <param name="scheme"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
-    public async Task<NexusOption<Guid>> ValidateLoginAsync(Guid attemptId, ClaimsPrincipal principal, string scheme, CancellationToken cancellationToken) {
+    //  Checks if authentication attempt is valid
+    public async Task<NexusOption<AuthenticationResult>> ValidateLoginAsync(Guid attemptId, string issuer, ClaimsPrincipal principal, string scheme, CancellationToken cancellationToken) {
+        //TODO clean up service for attempts stuck on processing
         var timeNow = timeProvider.GetUtcNow();
         
-        // atomically claim attempt if valid or mark expired attempt
+        // atomically claim attempt if valid & mark if expired
         var affected = await dbContext
             .Set<AuthenticationAttempt>()
             .Where(x =>
@@ -81,19 +79,24 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
             return None.Instance;
         
         var attempt = await dbContext.ReadOnly<AuthenticationAttempt>()
-            .Where(x => x.Id == attemptId)
+            .Where(x => x.Id == attemptId && x.Status == AuthenticationStatus.Processing)
             .Select(x => 
                 new {x.Status, x.Scheme, x.ProviderConfiguration, x.TenantIdentityProvider!.TenantId,
                     x.TenantIdentityProvider!.IdentityProvider!.ProviderType}
             )
             .SingleOrDefaultAsync(cancellationToken);
 
-        if (attempt is null || attempt.Status != AuthenticationStatus.Processing || attempt.ProviderConfiguration is null)
+        if (attempt is null)
             return None.Instance;
 
-        var attemptValid = attempt.Scheme == scheme &&
-            providerValidationService.Validate(attempt.ProviderType, principal, attempt.ProviderConfiguration);
+        // check if tenant and token claims are valid
+        var claimsRes = claimsExtractor.Extract(principal);
+        var tenantValid = attempt.ProviderConfiguration is not null 
+              && providerValidationService.Validate(attempt.ProviderType, principal, attempt.ProviderConfiguration);
         
+        var attemptValid = attempt.Scheme == scheme && claimsRes.IsSome && tenantValid;
+            
+        // update attempt status if tenant or claims are invalid
         affected = await dbContext.Set<AuthenticationAttempt>()
             .Where(x =>
                 x.Id == attemptId &&
@@ -107,7 +110,18 @@ public class ExternalLoginService(NexusDbContext dbContext, TimeProvider timePro
                     .SetProperty(x => x.CompletedAt, timeNow),
                 cancellationToken);
 
-        return affected == 1 && attemptValid
-            ?  new Some<Guid>(attempt.TenantId) : None.Instance;
+        
+        return affected == 1 && attemptValid  && claimsRes is Some<ClaimsResult>(var claimResult)
+            ?  new Some<AuthenticationResult>(
+                new (
+                    Issuer: issuer,
+                    Subject: claimResult.Subject,
+                    Email: claimResult.Email,
+                    Name: claimResult.Name,
+                    TenantId: attempt.TenantId,
+                    AttemptId: attemptId
+                )
+            ) 
+            : None.Instance;
     }
 }

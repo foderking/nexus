@@ -14,6 +14,7 @@ public static class DependencyConfiguration
         services.AddScoped<AccountProvisioningService>();
         services.AddScoped<ApplicationSessionService>();
         services.AddScoped<LoginOrchestrationService>();
+        services.AddSingleton<ClaimExtractor>();
         services.AddScoped<IProviderValidator, GoogleProviderValidator>();
         services.AddScoped<IProviderValidator, MicrosoftProviderValidator>();
         services.AddTransient<ExternalLoginEventManager>();
