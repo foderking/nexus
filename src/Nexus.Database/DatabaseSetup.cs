@@ -6,15 +6,13 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 
 namespace Nexus.Database;
 
-public static class DatabaseConfiguration
+public static class DatabaseSetup
 {
-    public static void ConfigureDatabase(this IServiceCollection services, string connectionString) {
-        services.AddDbContext<NexusDbContext>(options =>
+    public static Action<DbContextOptionsBuilder> Configure(string connectionString) =>
+        options =>
             options
                 .UseNpgsql(connectionString, ConfigureEnums)
-                .UseSnakeCaseNamingConvention()
-        );
-    }
+                .UseSnakeCaseNamingConvention();
 
     public static void ConfigureEnums(NpgsqlDbContextOptionsBuilder options) {
         options.MapEnum<TenantStatus>();

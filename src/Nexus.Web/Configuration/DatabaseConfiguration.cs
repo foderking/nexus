@@ -10,6 +10,7 @@ public static class DatabaseConfiguration
         if(string.IsNullOrWhiteSpace(connectionString)) 
             throw new InvalidOperationException("Connection string not found");
         
-        services.ConfigureDatabase(connectionString);
+        //services.ConfigureDatabase(connectionString);
+        services.AddDbContext<NexusDbContext>(DatabaseSetup.Configure(connectionString));
     }
 }

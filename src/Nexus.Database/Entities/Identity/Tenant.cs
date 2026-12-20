@@ -4,7 +4,7 @@ namespace Nexus.Database.Entities.Identity;
 
 public sealed class Tenant: IEntity
 {
-    public required Guid Id { get; set; }
+    public Guid Id { get; set; }
     public required string Name { get; set; }
     public required string Slug { get; set; }
     public required TenantStatus Status { get; set; }
