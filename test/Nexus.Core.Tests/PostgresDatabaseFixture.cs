@@ -17,6 +17,10 @@ public class PostgresDatabaseFixture: IAsyncLifetime
     public NexusDbContext GetDbContext =>
         _context ?? throw new Exception();
 
+    public string RootTenant = "unibased";
+    public Guid MicrosoftProvider = Guid.CreateVersion7();
+    public Guid GoogleProvider = Guid.CreateVersion7();
+
     public string ConnectionString => _postgresContainer.GetConnectionString();
 
 
@@ -38,7 +42,7 @@ public class PostgresDatabaseFixture: IAsyncLifetime
     public async Task Setup(NexusDbContext context) {
         var googleProvider = new IdentityProvider
         {
-            Id = Guid.CreateVersion7(),
+            Id = GoogleProvider,
             Name = "Google Workspace",
             ProviderType = IdentityProviderType.Google,
             Scheme = AuthenticationSchemes.Google,
@@ -47,7 +51,7 @@ public class PostgresDatabaseFixture: IAsyncLifetime
         
         var microsoftProvider = new IdentityProvider
         {
-            Id = Guid.CreateVersion7(),
+            Id = MicrosoftProvider,
             Name = "Microsoft Entra Id",
             ProviderType = IdentityProviderType.Microsoft,
             Scheme = AuthenticationSchemes.Microsoft,
@@ -58,7 +62,7 @@ public class PostgresDatabaseFixture: IAsyncLifetime
         {
             Id = Guid.CreateVersion7(),
             Name = "Based University",
-            Slug = "unibased",
+            Slug = RootTenant,
             Status = TenantStatus.Active,
             CreatedAt = DateTimeOffset.UtcNow,
         };
