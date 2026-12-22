@@ -4,17 +4,20 @@ using Nexus.Database.Enums;
 
 namespace Nexus.Core.Tests.Authentication;
 
-public class TenantSeedFixture(PostgresDatabaseFixture _fixture): IAsyncLifetime//, IClassFixture<PostgresDatabaseFixture>
+public class TenantSeedFixture(PostgresDatabaseFixture _fixture): IAsyncLifetime
 {
     public string RootTenant = _fixture.RootTenant;
-    public NexusDbContext DbContext = _fixture.GetDbContext;
-    public string ActiveTenant = "random-active";
-    public string InactiveTenant = "random-inactive";
+    public NexusDbContext DbContext => _fixture.GetDbContext();
+    public string ActiveTenant = $"random-active-{Guid.NewGuid()}";
+    public string InactiveTenant = $"random-inactive-{Guid.NewGuid()}";
+    public string NoConfigTenant = $"no-configuration-{Guid.NewGuid()}";
+    public IdentityProviderType InactiveTenantProvider = IdentityProviderType.Google;
     public IdentityProviderType ActiveTenantDisabledProvider = IdentityProviderType.Microsoft;
     public IdentityProviderType ActiveTenantEnabledProvider = IdentityProviderType.Google;
+    public IdentityProviderType NoConfigTenantProvider = IdentityProviderType.Google;
     
     public async Task InitializeAsync() {
-        var dbContext = _fixture.GetDbContext;
+        await using var context = _fixture.GetDbContext();
         
         var inActiveTenant = new Tenant
         {
@@ -32,9 +35,17 @@ public class TenantSeedFixture(PostgresDatabaseFixture _fixture): IAsyncLifetime
             Status = TenantStatus.Active,
             CreatedAt = DateTimeOffset.UtcNow,
         };
-        dbContext.Set<Tenant>().AddRange(inActiveTenant, activeTenant);
+        var tenantWithoutConfiguration = new Tenant
+        {
+            Id = Guid.CreateVersion7(),
+            Name = "Random Active University",
+            Slug = NoConfigTenant,
+            Status = TenantStatus.Active,
+            CreatedAt = DateTimeOffset.UtcNow,
+        };
+        context.Set<Tenant>().AddRange(inActiveTenant, activeTenant, tenantWithoutConfiguration);
         
-        dbContext.Set<TenantIdentityProvider>().AddRange(
+        context.Set<TenantIdentityProvider>().AddRange(
             new TenantIdentityProvider
             {
                 TenantId = activeTenant.Id,
@@ -54,13 +65,20 @@ public class TenantSeedFixture(PostgresDatabaseFixture _fixture): IAsyncLifetime
                 TenantId = inActiveTenant.Id,
                 IdentityProviderId = _fixture.GoogleProvider,
                 Enabled = true,
-                Configuration = new TenantProviderConfiguration.Microsoft(Guid.Empty) 
+                Configuration = new TenantProviderConfiguration.Google(["based.com"]) 
+            },
+            new TenantIdentityProvider
+            {
+                TenantId = tenantWithoutConfiguration.Id,
+                IdentityProviderId = _fixture.GoogleProvider,
+                Enabled = true,
+                Configuration = null
             }
         );
-        await dbContext.SaveChangesAsync();
+        await context.SaveChangesAsync();
     }
     
     public Task DisposeAsync() {
-        return Task.CompletedTask;  
+        return Task.CompletedTask;
     }
 }

@@ -2,18 +2,28 @@
 using Nexus.Core.Authentication;
 using Nexus.Core.Authentication.Models;
 using Nexus.Core.Models;
+using Nexus.Database;
 using Nexus.Database.Enums;
 
 namespace Nexus.Core.Tests.Authentication;
 
 [Collection(PostgresCollection.Name)]
-public class LoginInitiationTests(TenantSeedFixture tenantSeed): IClassFixture<TenantSeedFixture>
+public class LoginInitiationTests : IClassFixture<TenantSeedFixture>, IDisposable, IAsyncDisposable
 {
-    private readonly ExternalLoginService _loginService = new(
-        tenantSeed.DbContext, new FakeTimeProvider(DateTimeOffset.UtcNow),
-        new IdentityProviderValidator([]), 
-        new ClaimExtractor(new FakeTimeProvider(DateTimeOffset.Now))
-    );
+    private readonly NexusDbContext _dbContext;
+    private readonly ExternalLoginService _loginService;
+    private readonly TenantSeedFixture _tenantSeed;
+    
+    public LoginInitiationTests(TenantSeedFixture tenantSeed) {
+        _tenantSeed = tenantSeed;
+        _dbContext = tenantSeed.DbContext;
+        _loginService = new(
+            _dbContext, 
+            new FakeTimeProvider(DateTimeOffset.UtcNow),
+            new IdentityProviderValidator([]), 
+            new ClaimExtractor(new FakeTimeProvider(DateTimeOffset.Now))
+        );
+    }
 
     [Fact]
     public async Task UnknownSlugReturnError() {
@@ -25,67 +35,65 @@ public class LoginInitiationTests(TenantSeedFixture tenantSeed): IClassFixture<T
                 null
             ), CancellationToken.None
         );
-        Assert.True(res is Failure<GenericError>);
+        Assert.True(res is Failure<ExternalLoginError>(ExternalLoginError.ValidTenantNotFound _));
     }
     
     [Fact]
     public async Task UnregisteredProviderReturnsError() {
         var res = await _loginService.InitiateLoginAsync(
             new ExternalLoginModel(
-                tenantSeed.RootTenant,
+                _tenantSeed.RootTenant,
                 IdentityProviderType.Custom,
                 "/",
                 null
             )
             , CancellationToken.None);
-        Assert.True(res is Failure<GenericError>);
+        Assert.True(res is Failure<ExternalLoginError>(ExternalLoginError.ValidTenantNotFound _));
     }
-    
+
     [Fact]
-    public async Task InvalidReturnPathIsReplaced() {
+    public async Task TenantWithoutProviderConfigReturnError() {
         var res = await _loginService.InitiateLoginAsync(
             new ExternalLoginModel(
-                tenantSeed.RootTenant,
+                _tenantSeed.NoConfigTenant,
+                _tenantSeed.NoConfigTenantProvider,
+                "/",
+                null
+            )
+            , CancellationToken.None);
+        Assert.True(res is Failure<ExternalLoginError>(ExternalLoginError.ConfigurationInvalid _));
+    }
+
+    [Theory]
+    [InlineData("https://evil.com")]
+    [InlineData("https%3A%2F%2Fevil.com")]
+    [InlineData("//evil.com")]
+    [InlineData(@"/\evil.com")]
+    [InlineData(@"\\evil.com")]
+    [InlineData(@"/\/evil.com")]
+    [InlineData("/%2F%2Fevil.com")]
+    [InlineData("https://example.com@evil.com/path")]
+    [InlineData("%2e%2e%2fdashboard")]
+    [InlineData("")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("~/x")]
+    public async Task InvalidReturnPathIsReplaced(string returnPath) {
+        var res = await _loginService.InitiateLoginAsync(
+            new ExternalLoginModel(
+                _tenantSeed.RootTenant,
                 IdentityProviderType.Google,
-                "https://evil.com",
+                returnPath,
                 null
             )
             , CancellationToken.None);
         Assert.True(res is Success<ExternalLoginResult> ({ ReturnPath: "/" }));
-        
-        res = await _loginService.InitiateLoginAsync(
+    }
+
+    [Fact]
+    public async Task ValidReturnPathRemains() {
+        var res = await _loginService.InitiateLoginAsync(
             new ExternalLoginModel(
-                tenantSeed.RootTenant,
-                IdentityProviderType.Google,
-                "https%3A%2F%2Fevil.com",
-                null
-            )
-            , CancellationToken.None);
-        Assert.True(res is Success<ExternalLoginResult> ({ ReturnPath: "/" }));
-        
-        res = await _loginService.InitiateLoginAsync(
-            new ExternalLoginModel(
-                tenantSeed.RootTenant,
-                IdentityProviderType.Google,
-                "//evil.com",
-                null
-            )
-            , CancellationToken.None);
-        Assert.True(res is Success<ExternalLoginResult> ({ ReturnPath: "/" }));
-        
-        res = await _loginService.InitiateLoginAsync(
-            new ExternalLoginModel(
-                tenantSeed.RootTenant,
-                IdentityProviderType.Google,
-                "https://example.com@evil.com/path",
-                null
-            )
-            , CancellationToken.None);
-        Assert.True(res is Success<ExternalLoginResult> ({ ReturnPath: "/" }));
-        
-        res = await _loginService.InitiateLoginAsync(
-            new ExternalLoginModel(
-                tenantSeed.RootTenant,
+                _tenantSeed.RootTenant,
                 IdentityProviderType.Google,
                 "/dashboard",
                 null
@@ -97,25 +105,46 @@ public class LoginInitiationTests(TenantSeedFixture tenantSeed): IClassFixture<T
     public async Task InactiveTenantReturnError() {
         var res = await _loginService.InitiateLoginAsync(
             new ExternalLoginModel(
-                tenantSeed.InactiveTenant,
-                IdentityProviderType.Microsoft,
+                _tenantSeed.InactiveTenant,
+                _tenantSeed.InactiveTenantProvider,
                 "/",
                 null
             )
             , CancellationToken.None);
-        Assert.True(res is Failure<GenericError>);
+        Assert.True(res is Failure<ExternalLoginError>(ExternalLoginError.ValidTenantNotFound _));
     }
 
     [Fact]
     public async Task InactiveTenantIdentityProviderReturnError() {
         var res = await _loginService.InitiateLoginAsync(
             new ExternalLoginModel(
-                tenantSeed.ActiveTenant,
-                tenantSeed.ActiveTenantDisabledProvider,
+                _tenantSeed.ActiveTenant,
+                _tenantSeed.ActiveTenantDisabledProvider,
                 "/",
                 null
             )
             , CancellationToken.None);
-        Assert.True(res is Failure<GenericError>);
+        Assert.True(res is Failure<ExternalLoginError>(ExternalLoginError.ValidTenantNotFound _));
+    }
+
+    [Fact]
+    public async Task ValidTenantCreatesValidAttempt() {
+        var res = await _loginService.InitiateLoginAsync(
+            new ExternalLoginModel(
+                _tenantSeed.RootTenant,
+                IdentityProviderType.Google,
+                "/dashboard",
+                null
+            )
+            , CancellationToken.None);
+        Assert.True(res is Success<ExternalLoginResult>);
+    }
+
+    public void Dispose() {
+        _dbContext.Dispose();
+    }
+
+    public async ValueTask DisposeAsync() {
+        await _dbContext.DisposeAsync();
     }
 }

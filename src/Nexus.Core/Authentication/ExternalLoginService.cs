@@ -15,7 +15,7 @@ public class ExternalLoginService(
     ClaimExtractor claimsExtractor
     )
 {
-    public async Task<NexusResult<ExternalLoginResult, GenericError>> InitiateLoginAsync(ExternalLoginModel model, CancellationToken cancellationToken) {
+    public async Task<NexusResult<ExternalLoginResult, ExternalLoginError>> InitiateLoginAsync(ExternalLoginModel model, CancellationToken cancellationToken) {
         var tenantIdentityProvider = await dbContext.ReadOnly<TenantIdentityProvider>()
             .Where(x => 
                 x.Tenant!.Slug == model.TenantSlug && x.Enabled && 
@@ -24,12 +24,12 @@ public class ExternalLoginService(
             )
             .Select(x => new { x.Id, x.Configuration, x.IdentityProvider!.Scheme })
             .SingleOrDefaultAsync(cancellationToken);
-        
+
         if (tenantIdentityProvider is null)
-            return new GenericError("Invalid provider");
-        
+            return new Failure<ExternalLoginError>(ExternalLoginError.ValidTenantNotFound.Instance);
+
         if (tenantIdentityProvider.Configuration is null)
-            return new GenericError("Invalid provider configuration");
+            return new Failure<ExternalLoginError>(ExternalLoginError.ConfigurationInvalid.Instance);
 
         var returnPath = model.ReturnPath is not null && RedirectHttpResult.IsLocalUrl(model.ReturnPath) ? model.ReturnPath : "/";
         var timeNow = timeProvider.GetUtcNow();

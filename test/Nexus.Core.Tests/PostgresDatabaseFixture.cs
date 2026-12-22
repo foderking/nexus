@@ -12,11 +12,6 @@ public class PostgresDatabaseFixture: IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgresContainer = new PostgreSqlBuilder("postgres:15-alpine").Build();
     
-    private NexusDbContext? _context;
-
-    public NexusDbContext GetDbContext =>
-        _context ?? throw new Exception();
-
     public string RootTenant = "unibased";
     public Guid MicrosoftProvider = Guid.CreateVersion7();
     public Guid GoogleProvider = Guid.CreateVersion7();
@@ -27,16 +22,21 @@ public class PostgresDatabaseFixture: IAsyncLifetime
     public async Task InitializeAsync() {
         await _postgresContainer.StartAsync();
 
+        await using var context = GetDbContext();
+        
+        await context.Database.MigrateAsync();
+        await Setup(context);
+    }
+
+    public NexusDbContext GetDbContext() {
+        
         var configureOptions = DatabaseSetup.Configure(_postgresContainer.GetConnectionString());
         
         var options = new DbContextOptionsBuilder<NexusDbContext>();
         
         configureOptions(options);
         
-        _context = new NexusDbContext(options.Options);
-        
-        await _context.Database.MigrateAsync();
-        await Setup(_context);
+        return new NexusDbContext(options.Options);
     }
 
     public async Task Setup(NexusDbContext context) {
@@ -89,8 +89,6 @@ public class PostgresDatabaseFixture: IAsyncLifetime
     }
     
     public async Task DisposeAsync() {
-        if (_context is not null)
-            await _context.DisposeAsync();
         await _postgresContainer.DisposeAsync();
     }
 }
