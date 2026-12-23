@@ -9,14 +9,6 @@ namespace Nexus.Core.Authentication;
 public class IdentityResolutionService(NexusDbContext dbContext)
 {
     public async Task<IdentityResolutionResult> ResolveAsync(AuthenticationResult result, CancellationToken cancellationToken) {
-        /*var extId = await dbContext.ReadOnly<ExternalIdentity>()
-            .Where(x => 
-                x.Issuer == result.Issuer &&
-                x.Subject == result.Subject
-            )
-            .Select(x => new { x.UserId })
-            .SingleOrDefaultAsync(cancellationToken);*/
-        
         var idResult = (await dbContext.Database.SqlQueryRaw<IdentityQueryResult>("""
             SELECT 
                 ei.id As external_id,
@@ -42,17 +34,6 @@ public class IdentityResolutionService(NexusDbContext dbContext)
             return new IdentityResolutionResult.RequireProvisioning(
                 IdentityResolutionResult.ProvisioningType.NoTenantMembership
             );
-        /*var user = await dbContext.ReadOnly<User>()
-            .Where(x => x.Id == extId.UserId)
-            .Select(x => new
-            {
-                x.Status,
-                TenantMember = x.Tenants
-                    .Where(t => t.TenantId == result.TenantId)
-                    .Select(t => new { t.Id, t.TenantId })
-                    .FirstOrDefault()
-            })
-            .SingleOrDefaultAsync(cancellationToken);*/
         
         if (idResult.UserStatus != UserStatus.Active || idResult.TenantUserStatus != TenantUserStatus.Active)
             return new IdentityResolutionResult.Denied();
