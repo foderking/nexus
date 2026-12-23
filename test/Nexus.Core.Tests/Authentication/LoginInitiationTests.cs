@@ -1,8 +1,9 @@
-﻿using Microsoft.Extensions.Time.Testing;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Time.Testing;
 using Nexus.Core.Authentication;
 using Nexus.Core.Authentication.Models;
-using Nexus.Core.Models;
 using Nexus.Database;
+using Nexus.Database.Entities.Identity;
 using Nexus.Database.Enums;
 
 namespace Nexus.Core.Tests.Authentication;
@@ -10,6 +11,7 @@ namespace Nexus.Core.Tests.Authentication;
 [Collection(PostgresCollection.Name)]
 public class LoginInitiationTests : IClassFixture<TenantSeedFixture>, IDisposable, IAsyncDisposable
 {
+    private readonly DateTimeOffset _timeNow = DateTimeOffset.UtcNow;
     private readonly NexusDbContext _dbContext;
     private readonly ExternalLoginService _loginService;
     private readonly TenantSeedFixture _tenantSeed;
@@ -19,9 +21,9 @@ public class LoginInitiationTests : IClassFixture<TenantSeedFixture>, IDisposabl
         _dbContext = tenantSeed.DbContext;
         _loginService = new(
             _dbContext, 
-            new FakeTimeProvider(DateTimeOffset.UtcNow),
+            new FakeTimeProvider(_timeNow),
             new IdentityProviderValidator([]), 
-            new ClaimExtractor(new FakeTimeProvider(DateTimeOffset.Now))
+            new ClaimExtractor(new FakeTimeProvider(_timeNow))
         );
     }
 
@@ -35,7 +37,7 @@ public class LoginInitiationTests : IClassFixture<TenantSeedFixture>, IDisposabl
                 null
             ), CancellationToken.None
         );
-        Assert.True(res is Failure<ExternalLoginError>(ExternalLoginError.ValidTenantNotFound _));
+        Assert.IsFailure(res, ExternalLoginError.ValidTenantNotFound.Instance);
     }
     
     [Fact]
@@ -48,7 +50,7 @@ public class LoginInitiationTests : IClassFixture<TenantSeedFixture>, IDisposabl
                 null
             )
             , CancellationToken.None);
-        Assert.True(res is Failure<ExternalLoginError>(ExternalLoginError.ValidTenantNotFound _));
+        Assert.IsFailure(res, ExternalLoginError.ValidTenantNotFound.Instance);
     }
 
     [Fact]
@@ -61,7 +63,7 @@ public class LoginInitiationTests : IClassFixture<TenantSeedFixture>, IDisposabl
                 null
             )
             , CancellationToken.None);
-        Assert.True(res is Failure<ExternalLoginError>(ExternalLoginError.ConfigurationInvalid _));
+        Assert.IsFailure(res, ExternalLoginError.ConfigurationInvalid .Instance);
     }
 
     [Theory]
@@ -86,7 +88,8 @@ public class LoginInitiationTests : IClassFixture<TenantSeedFixture>, IDisposabl
                 null
             )
             , CancellationToken.None);
-        Assert.True(res is Success<ExternalLoginResult> ({ ReturnPath: "/" }));
+        var result = Assert.IsSuccess(res);
+        Assert.Equal("/", result.ReturnPath);
     }
 
     [Fact]
@@ -98,7 +101,8 @@ public class LoginInitiationTests : IClassFixture<TenantSeedFixture>, IDisposabl
                 "/dashboard",
                 null
             ) , CancellationToken.None);
-        Assert.True(res is Success<ExternalLoginResult> ({ ReturnPath: "/dashboard" }));
+        var result = Assert.IsSuccess(res);
+        Assert.Equal("/dashboard", result.ReturnPath);
     }
 
     [Fact]
@@ -111,7 +115,7 @@ public class LoginInitiationTests : IClassFixture<TenantSeedFixture>, IDisposabl
                 null
             )
             , CancellationToken.None);
-        Assert.True(res is Failure<ExternalLoginError>(ExternalLoginError.ValidTenantNotFound _));
+        Assert.IsFailure(res, ExternalLoginError.ValidTenantNotFound.Instance);
     }
 
     [Fact]
@@ -124,7 +128,7 @@ public class LoginInitiationTests : IClassFixture<TenantSeedFixture>, IDisposabl
                 null
             )
             , CancellationToken.None);
-        Assert.True(res is Failure<ExternalLoginError>(ExternalLoginError.ValidTenantNotFound _));
+        Assert.IsFailure(res, ExternalLoginError.ValidTenantNotFound.Instance);
     }
 
     [Fact]
@@ -137,7 +141,21 @@ public class LoginInitiationTests : IClassFixture<TenantSeedFixture>, IDisposabl
                 null
             )
             , CancellationToken.None);
-        Assert.True(res is Success<ExternalLoginResult>);
+        var result = Assert.IsSuccess(res);
+        var attempt = await _dbContext.Set<AuthenticationAttempt>()
+            .Where(x => x.Id == result.Id).FirstOrDefaultAsync();
+        if (attempt is null)
+            throw new ArgumentNullException();
+        var tenantIdentityProvider = await _dbContext.Set<TenantIdentityProvider>()
+            .Where(x => x.Id == attempt.TenantIdentityProviderId)
+            .Select(x => new {x.Configuration, x.IdentityProvider!.Scheme})
+            .FirstOrDefaultAsync();
+        if (tenantIdentityProvider is null)
+            throw new ArgumentNullException();
+        Assert.Equal(AuthenticationStatus.Pending, attempt.Status);
+        Assert.Equal(_timeNow.AddMinutes(AuthenticationAttempt.EXPIRY_IN_MINUTES), attempt.ExpiresAt);
+        Assert.Equal(tenantIdentityProvider.Configuration, attempt.ProviderConfiguration);
+        Assert.Equal(tenantIdentityProvider.Scheme, attempt.Scheme);
     }
 
     public void Dispose() {

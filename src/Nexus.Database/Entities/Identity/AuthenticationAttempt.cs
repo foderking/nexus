@@ -5,6 +5,7 @@ namespace Nexus.Database.Entities.Identity;
 
 public class AuthenticationAttempt: IEntity
 {
+    public const int EXPIRY_IN_MINUTES = 5;
     public Guid Id { get; set; }
     public Guid TenantIdentityProviderId { get; set; }
     public TenantIdentityProvider? TenantIdentityProvider { get; set; }

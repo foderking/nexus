@@ -39,7 +39,7 @@ public class ExternalLoginService(
             TenantIdentityProviderId = tenantIdentityProvider.Id,
             Scheme = tenantIdentityProvider.Scheme,
             CreatedAt = timeNow,
-            ExpiresAt = timeNow.AddMinutes(5),
+            ExpiresAt = timeNow.AddMinutes(AuthenticationAttempt.EXPIRY_IN_MINUTES),
             Status = AuthenticationStatus.Pending,
             IpAddress = model.IpAddress,
             ProviderConfiguration = tenantIdentityProvider.Configuration
