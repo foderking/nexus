@@ -183,19 +183,31 @@ public class LoginValidationTests: IClassFixture<TenantSeedFixture>, IDisposable
 
         Assert.Equal(AuthenticationStatus.Expired, attempt.Status);
     }
-    [Fact]
-public async Task ConcurrentValidationOnlyOneSucceeds() {
-    const int callers = 20;
-    var timeProvider = new FakeTimeProvider(_timeNow);
+    
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(8)]
+    [InlineData(9)]
+    [InlineData(10)]
+    public async Task ConcurrentValidationOnlyOneSucceeds(int _) {
+        const int callers = 20;
+        var timeProvider = new FakeTimeProvider(_timeNow);
 
-    ExternalLoginService NewService(NexusDbContext ctx) => new(
-        ctx, timeProvider,
-        ServiceMocks.ProviderValidatorReturnTrue(),
-        ServiceMocks.ClaimExtractorReturnsSome());
+        ExternalLoginService NewService(NexusDbContext ctx) => 
+            new(
+                ctx, timeProvider,
+                ServiceMocks.ProviderValidatorReturnTrue(),
+                ServiceMocks.ClaimExtractorReturnsSome()
+            );
 
-    // arrange: create the attempt with its own context
-    Guid attemptId;
-    await using (var setupCtx = _tenantSeed.DbContext) {
+        // arrange: create the attempt with its own context
+        await using var setupCtx = _tenantSeed.DbContext;
         var res = await NewService(setupCtx).InitiateLoginAsync(
             new ExternalLoginModel(
                 _tenantSeed.RootTenant, 
@@ -203,43 +215,42 @@ public async Task ConcurrentValidationOnlyOneSucceeds() {
                 "/", null
             ), CancellationToken.None
         );
-        attemptId = Assert.IsSuccess(res).Id;
+        Guid attemptId = Assert.IsSuccess(res).Id;
+
+        // one context per caller, connections opened up front
+        var contexts = Enumerable.Range(0, callers).Select(_ => _tenantSeed.DbContext).ToList();
+        try {
+            foreach (var ctx in contexts)
+                await ctx.Database.OpenConnectionAsync();
+
+            var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            var tasks = contexts.Select(ctx => Task.Run(async () => {
+                await gate.Task;
+                return await NewService(ctx).ValidateLoginAsync(
+                    attemptId, "issuer", new ClaimsPrincipal(),
+                    _tenantSeed.RootTenantAuthScheme, CancellationToken.None);
+            })).ToList();
+
+            gate.SetResult();   // release everyone together
+            var results = await Task.WhenAll(tasks);
+
+            Assert.Single(results, r => !r.IsNone);
+            Assert.Equal(callers - 1, results.Count(r => r.IsNone));
+        }
+        finally {
+            foreach (var ctx in contexts)
+                await ctx.DisposeAsync();
+        }
+
+        // assert against the database with a fresh context
+        await using var assertCtx = _tenantSeed.DbContext;
+        var status = await assertCtx.ReadOnly<AuthenticationAttempt>()
+            .Where(x => x.Id == attemptId)
+            .Select(x => x.Status)
+            .SingleAsync();
+        Assert.Equal(AuthenticationStatus.Completed, status);
     }
-
-    // one context per caller, connections opened up front
-    var contexts = Enumerable.Range(0, callers).Select(_ => _tenantSeed.DbContext).ToList();
-    try {
-        foreach (var ctx in contexts)
-            await ctx.Database.OpenConnectionAsync();
-
-        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        var tasks = contexts.Select(ctx => Task.Run(async () => {
-            await gate.Task;
-            return await NewService(ctx).ValidateLoginAsync(
-                attemptId, "issuer", new ClaimsPrincipal(),
-                _tenantSeed.RootTenantAuthScheme, CancellationToken.None);
-        })).ToList();
-
-        gate.SetResult();   // release everyone together
-        var results = await Task.WhenAll(tasks);
-
-        Assert.Single(results, r => !r.IsNone);
-        Assert.Equal(callers - 1, results.Count(r => r.IsNone));
-    }
-    finally {
-        foreach (var ctx in contexts)
-            await ctx.DisposeAsync();
-    }
-
-    // assert against the database with a fresh context
-    await using var assertCtx = _tenantSeed.DbContext;
-    var status = await assertCtx.ReadOnly<AuthenticationAttempt>()
-        .Where(x => x.Id == attemptId)
-        .Select(x => x.Status)
-        .SingleAsync();
-    Assert.Equal(AuthenticationStatus.Completed, status);
-}
 
     public void Dispose() {
         _dbContext.Dispose();
