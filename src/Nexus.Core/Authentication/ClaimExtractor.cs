@@ -1,10 +1,11 @@
 ﻿using System.Security.Claims;
+using Nexus.Core.Authentication.Abstractions;
 using Nexus.Core.Authentication.Models;
 using Nexus.Core.Models;
 
 namespace Nexus.Core.Authentication;
 
-public class ClaimExtractor(TimeProvider timeProvider)
+public class ClaimExtractor(TimeProvider timeProvider): IClaimExtractor
 {
     public NexusOption<ClaimsResult> Extract(ClaimsPrincipal principal) {
         

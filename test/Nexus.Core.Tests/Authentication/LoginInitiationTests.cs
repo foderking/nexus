@@ -1,7 +1,11 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
+using Moq;
 using Nexus.Core.Authentication;
+using Nexus.Core.Authentication.Abstractions;
 using Nexus.Core.Authentication.Models;
+using Nexus.Core.Models;
 using Nexus.Database;
 using Nexus.Database.Entities.Identity;
 using Nexus.Database.Enums;
@@ -19,11 +23,12 @@ public class LoginInitiationTests : IClassFixture<TenantSeedFixture>, IDisposabl
     public LoginInitiationTests(TenantSeedFixture tenantSeed) {
         _tenantSeed = tenantSeed;
         _dbContext = tenantSeed.DbContext;
+        
         _loginService = new(
-            _dbContext, 
+            _dbContext,
             new FakeTimeProvider(_timeNow),
-            new IdentityProviderValidator([]), 
-            new ClaimExtractor(new FakeTimeProvider(_timeNow))
+            ServiceMocks.ProviderValidatorReturnTrue(),
+            ServiceMocks.ClaimExtractorReturnsNone()
         );
     }
 
@@ -136,7 +141,7 @@ public class LoginInitiationTests : IClassFixture<TenantSeedFixture>, IDisposabl
         var res = await _loginService.InitiateLoginAsync(
             new ExternalLoginModel(
                 _tenantSeed.RootTenant,
-                IdentityProviderType.Google,
+                _tenantSeed.RootTenantProvider,
                 "/dashboard",
                 null
             )

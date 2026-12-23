@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using Nexus.Core.Authentication.Abstractions;
 using Nexus.Core.Authentication.Models;
 using Nexus.Core.Models;
 using Nexus.Database;
@@ -11,8 +12,8 @@ namespace Nexus.Core.Authentication;
 
 public class ExternalLoginService(
     NexusDbContext dbContext, TimeProvider timeProvider, 
-    IdentityProviderValidator providerValidationService,
-    ClaimExtractor claimsExtractor
+    IIdentityProviderValidator providerValidationService,
+    IClaimExtractor claimsExtractor
     )
 {
     public async Task<NexusResult<ExternalLoginResult, ExternalLoginError>> InitiateLoginAsync(ExternalLoginModel model, CancellationToken cancellationToken) {
@@ -86,6 +87,7 @@ public class ExternalLoginService(
             )
             .SingleOrDefaultAsync(cancellationToken);
 
+        // attempt expired
         if (attempt is null)
             return None.Instance;
 

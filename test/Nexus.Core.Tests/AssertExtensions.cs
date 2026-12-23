@@ -36,5 +36,23 @@ public static class AssertExtensions
                 result.GetType().FullName
             );
         }
+
+        public static T IsSome<T>(NexusOption<T> result) {
+            if (result is Some<T>(var val))
+                return val;
+            throw IsTypeException.ForMismatchedType(
+                typeof(Some<T>).FullName ?? nameof(Success<T>),
+                result.GetType().FullName
+            );
+        }
+        
+        public static void IsNone<T>(NexusOption<T> result) {
+            if (result.IsSome)
+                throw IsTypeException.ForMismatchedType(
+                    typeof(Some<T>).FullName ?? nameof(Success<T>),
+                    result.GetType().FullName
+                );
+        }
+        
     }
 }

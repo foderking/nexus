@@ -1,4 +1,5 @@
-﻿using Nexus.Database;
+﻿using Nexus.Core.Authentication.Models;
+using Nexus.Database;
 using Nexus.Database.Entities.Identity;
 using Nexus.Database.Enums;
 
@@ -7,10 +8,12 @@ namespace Nexus.Core.Tests.Authentication;
 public class TenantSeedFixture(PostgresDatabaseFixture _fixture): IAsyncLifetime
 {
     public string RootTenant = _fixture.RootTenant;
+    public string RootTenantAuthScheme = AuthenticationSchemes.Google;
     public NexusDbContext DbContext => _fixture.GetDbContext();
     public string ActiveTenant = $"random-active-{Guid.NewGuid()}";
     public string InactiveTenant = $"random-inactive-{Guid.NewGuid()}";
     public string NoConfigTenant = $"no-configuration-{Guid.NewGuid()}";
+    public IdentityProviderType RootTenantProvider = IdentityProviderType.Google;
     public IdentityProviderType InactiveTenantProvider = IdentityProviderType.Google;
     public IdentityProviderType ActiveTenantDisabledProvider = IdentityProviderType.Microsoft;
     public IdentityProviderType ActiveTenantEnabledProvider = IdentityProviderType.Google;
